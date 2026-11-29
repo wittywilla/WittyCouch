@@ -38,6 +38,6 @@ require (
 )
 
 require (
-	github.com/wittywilla/wittymodule v0.5.7-0.20261129030002-52e12aeef65a
+	github.com/wittywilla/wittymodule v0.6.0
 	modernc.org/sqlite v1.62.0
 )
