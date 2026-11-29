@@ -25,7 +25,8 @@ func send(kind byte, body []byte) {
 func event(s string) { send(1, []byte(s)) }
 
 // Run acts as the host program until stdin closes. If WITTYCOUCH_FAKE_HOST is "fail", it
-// reports a failed connection; "die" ends straight after starting; "flood" sends too much.
+// reports a failed connection; "die" ends straight after starting; "flood" sends too much;
+// "stuck" stays alive but never reads its input.
 func Run() {
 	mode := os.Getenv(Env)
 	if len(os.Args) > 1 && os.Args[1] == "--version" {
@@ -33,6 +34,9 @@ func Run() {
 		return
 	}
 	event(`{"type":"hello","version":"fake","protocol":1}`)
+	if mode == "stuck" { // alive, but never reads again: wedged in its own code
+		select {}
+	}
 	var head [5]byte
 	for {
 		if _, err := io.ReadFull(os.Stdin, head[:]); err != nil {
