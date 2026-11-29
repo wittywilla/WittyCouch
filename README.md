@@ -29,11 +29,11 @@ Playing needs WittyCouch Host, a separate program. Without it, everything but pl
 
 How to use it is in **Help** inside WittyMediaServer: see Game PCs.
 
-It owns the whole feature (module API 5): its routes at `/api/modules/wittycouch/…`, each person's PCs in its own database, their keys and the PCs' pictures in its own folder, its settings, the Game PCs screens in the web app, and SDUI pages (`wittycouch`, `wittycouch-host`) that every other app draws, the Apple TV and Android TV apps among them.
+It owns the whole feature (module API 6): its routes at `/api/modules/wittycouch/…`, each person's PCs in its own database, their keys and the PCs' pictures in its own folder, its settings, the Game PCs screens in the web app, and SDUI pages (`wittycouch`, `wittycouch-host`) that every other app draws, the Apple TV and Android TV apps among them.
 
 ## How to get it
 
-An admin adds it from the module store inside WittyMediaServer: **Settings → Modules**, then **Browse the store**, then **Add** beside WittyCouch. That needs WittyMediaServer 0.9.0-alpha or later, as this version carries module API 6 (`integration.json`: its routes, screens and data), and it works with nothing older. The range it fits is in `module.json`: 0.9.0-alpha through 0.9.x.
+An admin adds it from the module store inside WittyMediaServer: **Settings → Module store**, then **Browse**, then **Install** on WittyCouch. This version carries module API 6 (`integration.json`: its routes, screens and data) and is for 0.9 servers. The range it fits is in `module.json`: 0.9.0-alpha through 0.9.x. Servers 0.8.x keep the 0.4.x line.
 
 Adding it brings WittyCouch Host, which it's built on.
 
@@ -60,7 +60,7 @@ A program is built for each system below, and the server uses the right one.
 
 On macOS and FreeBSD the server has no sandbox for a module's helper: it gets a small environment and a soft memory limit, and nothing more.
 
-WittyCouch Host has no FreeBSD build, so on FreeBSD the store says so in place of **Add**. It also has none for 32-bit Linux or Windows on arm64.
+WittyCouch Host has no FreeBSD build, so on FreeBSD the store says so in place of **Install**. It also has none for 32-bit Linux or Windows on arm64.
 
 ## Building and testing
 
@@ -114,7 +114,7 @@ WITTYCOUCH_REAL=127.0.0.1 WITTYCOUCH_USER=name WITTYCOUCH_PASS=secret WITTYCOUCH
 
 `npm run build:bundle` uses WittyModule's builder (`kit/web/build-bundle.mjs`, from `WITTYMODULE` or `../WittyModule`); `npm test` checks the web part against `integration.json` and the app's shared parts.
 
-**Working on a Mac?** Start with WittyMediaServer's [MAC-START-HERE.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.8.1-alpha/MAC-START-HERE.md): what to install, what to clone, and every Mac task in order: this module's is item 7.1 (wittywilla/WittyMediaServer#571).
+**Working on a Mac?** Start with WittyMediaServer's [MAC-START-HERE.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/MAC-START-HERE.md): what to install, what to clone, and every Mac task in order: this module's is item 7.1 (wittywilla/WittyMediaServer#571).
 
 ## Licence
 
