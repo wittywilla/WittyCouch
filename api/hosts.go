@@ -792,7 +792,16 @@ func (a *App) appsOf(ctx context.Context, u person, h *pcHost, fresh bool) ([]pc
 				return
 			}
 			sums[i] = sha256.Sum256(data)
-			_ = os.WriteFile(a.artPath(u.ID, h.ID, app.ID), data, 0o600)
+			// Written beside it and moved into place: two lists read at once write the same picture,
+			// and a half-written one would be served, and kept by browsers for an hour.
+			dst := a.artPath(u.ID, h.ID, app.ID)
+			if f, err := os.CreateTemp(filepath.Dir(dst), ".art-*"); err == nil {
+				_, werr := f.Write(data)
+				cerr := f.Close()
+				if werr != nil || cerr != nil || os.Rename(f.Name(), dst) != nil {
+					_ = os.Remove(f.Name())
+				}
+			}
 		}()
 	}
 	wg.Wait()

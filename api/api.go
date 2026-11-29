@@ -69,6 +69,7 @@ type App struct {
 	Log  *slog.Logger
 
 	mu         sync.Mutex
+	idMu       sync.Mutex // one identity made at a time (identity), apart from mu
 	identities map[int64]*gamestream.Identity
 	attempts   map[int64][]time.Time
 	statuses   map[int64]cachedState
@@ -325,17 +326,29 @@ func (a *App) tryAttempt(u person) bool {
 }
 
 // identity is this person's own key and certificate, which their PCs pair with.
+// Making one is an RSA key, which takes seconds on a small ARM NAS: it's made under idMu, not the
+// app's own lock, so nobody else's requests wait for it.
 func (a *App) identity(u int64) (*gamestream.Identity, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if id := a.identities[u]; id != nil {
+	known := func() *gamestream.Identity {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.identities[u]
+	}
+	if id := known(); id != nil {
+		return id, nil
+	}
+	a.idMu.Lock()
+	defer a.idMu.Unlock()
+	if id := known(); id != nil {
 		return id, nil
 	}
 	id, err := gamestream.LoadOrCreateIdentity(filepath.Join(a.Dir, "identities", "u"+strconv.FormatInt(u, 10)))
 	if err != nil {
 		return nil, errors.New("this account's game PC certificate can't be read or made: " + err.Error())
 	}
+	a.mu.Lock()
 	a.identities[u] = id
+	a.mu.Unlock()
 	return id, nil
 }
 
