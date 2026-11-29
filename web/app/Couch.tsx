@@ -118,7 +118,12 @@ export function CouchHostPage() {
   const load = () => api.get<Host[]>(`${COUCH}/hosts`)
     .then((l) => { setHost(l.find((h) => String(h.id) === id) || null); setHostFailed(false) })
     .catch((e) => { if (host) toast(e.message); else setHostFailed(true) })
-  const loadApps = () => api.get<App[]>(`${COUCH}/hosts/${id}/apps`).then((a) => { setApps(a); setAppsError('') }).catch((e) => setAppsError(e.message))
+  const [refreshing, setRefreshing] = useState(false)
+  // fresh: read the PC's list and its pictures again now, instead of what was kept.
+  const loadApps = (fresh = false) => {
+    if (fresh) setRefreshing(true)
+    return api.get<App[]>(`${COUCH}/hosts/${id}/apps${fresh ? '?fresh=1' : ''}`).then((a) => { setApps(a); setAppsError('') }).catch((e) => setAppsError(e.message)).finally(() => setRefreshing(false))
+  }
   useEffect(() => {
     load()
     const t = window.setInterval(() => { if (!document.hidden) load() }, 10000)
@@ -202,7 +207,10 @@ export function CouchHostPage() {
               </Link>
             ))}
           </div>
-          {hidden > 0 && <p><button className="btn sm ghost" onClick={() => setShowAll(true)}>Show the PC’s desktop too</button></p>}
+          <p className="gm-apps-actions">
+            {hidden > 0 && <button className="btn sm ghost" onClick={() => setShowAll(true)}>Show the PC’s desktop too</button>}
+            <button className="btn sm ghost" onClick={() => void loadApps(true)} disabled={refreshing}>{refreshing ? 'Reading the list…' : 'Read the list again'}</button>
+          </p>
         </>
       ) : !appsError && (host.state === 'online' || host.state === 'busy'
         ? <Spinner />
