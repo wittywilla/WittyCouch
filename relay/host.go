@@ -202,10 +202,33 @@ func (h *Host) Done() <-chan struct{} { return h.done }
 
 // Send writes one message. Anything sent after the program ends goes nowhere.
 func (h *Host) send(kind byte, payload []byte) error {
-	head := [5]byte{kind}
-	binary.LittleEndian.PutUint32(head[1:], uint32(len(payload)))
 	h.wmu.Lock()
 	defer h.wmu.Unlock()
+	return h.write(kind, payload)
+}
+
+// inputWait is the longest an input message waits for the program to take the one before.
+const inputWait = 100 * time.Millisecond
+
+// lockWithin takes mu if it can within d.
+func lockWithin(mu *sync.Mutex, d time.Duration) bool {
+	end := time.Now().Add(d)
+	for !mu.TryLock() {
+		if time.Now().After(end) {
+			return false
+		}
+		time.Sleep(time.Millisecond)
+	}
+	return true
+}
+
+// errHostBusy: the program hasn't read what it was sent, so this input was dropped.
+var errHostBusy = errors.New("the host program is behind: input dropped")
+
+// write writes one message; h.wmu is held.
+func (h *Host) write(kind byte, payload []byte) error {
+	head := [5]byte{kind}
+	binary.LittleEndian.PutUint32(head[1:], uint32(len(payload)))
 	if _, err := h.stdin.Write(head[:]); err != nil {
 		return err
 	}
@@ -241,14 +264,25 @@ func (h *Host) Input(m []byte) error {
 	if !ValidInput(m) {
 		return errors.New("not an input message")
 	}
-	return h.send(m[0], m[1:])
+	// Dropped, not queued, when a write has waited a while: a program that stopped reading would
+	// otherwise hold every viewer's input goroutine. Another message being written takes
+	// microseconds, so a press is only dropped when the program really is behind.
+	if !lockWithin(&h.wmu, inputWait) {
+		return errHostBusy
+	}
+	defer h.wmu.Unlock()
+	return h.write(m[0], m[1:])
 }
 
 // Close ends the stream, and the program a moment later if it hasn't gone by itself.
 func (h *Host) Close() {
 	h.closer.Do(func() {
-		_ = h.send(cmdQuit, nil)
-		_ = h.stdin.Close()
+		// Told to quit on the side: a program that stopped reading with its input full would hold
+		// this write, and Close with it, for good. The kill below ends it, and the write with it.
+		go func() {
+			_ = h.send(cmdQuit, nil)
+			_ = h.stdin.Close()
+		}()
 		select {
 		case <-h.done:
 		case <-time.After(3 * time.Second):

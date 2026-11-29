@@ -567,3 +567,38 @@ func TestSessionAddressIsRebuilt(t *testing.T) {
 		t.Errorf("%q %v", ip, err)
 	}
 }
+
+// A PC's list of games is read again every ten minutes, and with it every game's picture, though
+// pictures hardly ever change. They're kept now, and read again only when someone asks for a
+// fresh list.
+func TestGamePicturesAreKept(t *testing.T) {
+	testAllowLoopback(t)
+	ta := newTestApp(t)
+	f := sunshine(t)
+	h := ta.add(t, f, adult)
+	ta.pair(t, f, adult, h.ID)
+	base := fmt.Sprintf("/hosts/%d/apps", h.ID)
+	first := decode[[]pcApp](t, ta.do(t, "GET", base, adult, nil))
+	asked := f.Assets()
+	if asked == 0 {
+		t.Fatal("no pictures asked for")
+	}
+	ta.mu.Lock()
+	c := ta.apps[h.ID]
+	c.at = c.at.Add(-2 * appsLife)
+	ta.apps[h.ID] = c
+	ta.mu.Unlock()
+	again := decode[[]pcApp](t, ta.do(t, "GET", base, adult, nil))
+	if f.Assets() != asked {
+		t.Errorf("the pictures were asked for again: %d, then %d", asked, f.Assets())
+	}
+	for i := range first {
+		if first[i].HasArt != again[i].HasArt {
+			t.Errorf("%+v then %+v", first[i], again[i])
+		}
+	}
+	decode[[]pcApp](t, ta.do(t, "GET", base+"?fresh=1", adult, nil))
+	if f.Assets() == asked {
+		t.Error("a fresh list didn't read the pictures again")
+	}
+}

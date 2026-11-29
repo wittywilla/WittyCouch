@@ -265,11 +265,18 @@ func (a *App) find(ctx context.Context, u person) ([]found, error) {
 	out := []found{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
+	slots := make(chan struct{}, 8) // a few at a time, which is plenty on a home network
 	for _, f := range list {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			defer recoverLog(a, "asking a PC")
+			select {
+			case slots <- struct{}{}:
+			case <-ctx.Done():
+				return
+			}
+			defer func() { <-slots }()
 			info, err := (&gamestream.Rig{Address: f.Address, Port: f.Port, Policy: policy}).Hello(ctx)
 			if err != nil {
 				return
@@ -787,12 +794,31 @@ func (a *App) appsOf(ctx context.Context, u person, h *pcHost, fresh bool) ([]pc
 			defer wg.Done()
 			defer recoverLog(a, "game picture")
 			defer func() { <-sem }()
+			dst := a.artPath(u.ID, h.ID, app.ID)
+			// A picture already kept is used again: they hardly ever change, and asking for every
+			// one each time the list is read again keeps the PC busy. A fresh list reads them.
+			if !fresh {
+				if st, err := os.Stat(dst); err == nil && st.Size() > 0 && st.Size() <= maxAppArt {
+					if data, err := os.ReadFile(dst); err == nil {
+						sums[i] = sha256.Sum256(data)
+						return
+					}
+				}
+			}
 			data, _, err := client.AppImage(ctx, app.ID)
 			if err != nil || len(data) > maxAppArt {
 				return
 			}
 			sums[i] = sha256.Sum256(data)
-			_ = os.WriteFile(a.artPath(u.ID, h.ID, app.ID), data, 0o600)
+			// Written beside it and moved into place: two lists read at once write the same picture,
+			// and a half-written one would be served, and kept by browsers for an hour.
+			if f, err := os.CreateTemp(filepath.Dir(dst), ".art-*"); err == nil {
+				_, werr := f.Write(data)
+				cerr := f.Close()
+				if werr != nil || cerr != nil || os.Rename(f.Name(), dst) != nil {
+					_ = os.Remove(f.Name())
+				}
+			}
 		}()
 	}
 	wg.Wait()

@@ -23,3 +23,8 @@
 .rig-method + .rig-method { margin-top: 12px; }
 .rig-method .rig-form, .rig-method details, .rig-method .rig-found { margin-top: 12px; }
 .rig-note a:not(.btn) { color: var(--accent-text); text-decoration: underline; }
+/* TV mode: a link in a note is something to land on with a remote. */
+html.tv-mode .rig-note a { display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; }
+
+/* Under the games: show the desktop, read the list again. */
+.gm-apps-actions { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -108,7 +108,7 @@
       ],
       "auth": "user",
       "limits": {
-        "time": "30s"
+        "time": "60s"
       }
     },
     {
@@ -119,7 +119,7 @@
       ],
       "auth": "user",
       "limits": {
-        "time": "30s"
+        "time": "60s"
       }
     },
     {

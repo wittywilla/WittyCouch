@@ -497,3 +497,20 @@ func TestIdentityKeptAndReused(t *testing.T) {
 
 // App2 makes a fake app with a hard title.
 func App2(title string) fake.App { return fake.App{ID: 55, Title: title} }
+
+// A device on the network can name as many PCs as fit in its answers; a search keeps so many, and
+// still takes a new answer from one it already has.
+func TestASearchKeepsSoManyPCs(t *testing.T) {
+	found := map[string]Found{}
+	for i := range 1000 {
+		keepFound(found, Found{Name: "PC", Address: netip.AddrFrom4([4]byte{10, 0, byte(i >> 8), byte(i)}).String(), Port: DefaultPort})
+	}
+	if len(found) != MaxFound {
+		t.Fatalf("kept %d", len(found))
+	}
+	first := netip.AddrFrom4([4]byte{10, 0, 0, 0}).String()
+	keepFound(found, Found{Name: "Renamed", Address: first, Port: DefaultPort})
+	if found[first].Name != "Renamed" || len(found) != MaxFound {
+		t.Fatalf("%+v, %d", found[first], len(found))
+	}
+}

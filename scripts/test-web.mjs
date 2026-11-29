@@ -48,3 +48,11 @@ test('register() hands over what integration.json claims', async () => {
     rmSync(out, { force: true })
   }
 })
+
+// In TV mode the note's "See Settings, Game PCs." link was 23 pixels high, too small to land on with
+// a remote (the layout check's tv-target).
+test('a link in a note is a remote\'s size in TV mode', () => {
+  const css = readFileSync(join(root, 'web/app/couch.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find((m) => /html\.tv-mode\s+\.rig-note\s+a\b/.test(m[1]))
+  assert.ok(rule && /min-height:\s*48px/.test(rule[2]) && /min-width:\s*48px/.test(rule[2]), 'no 48px rule for .rig-note links in TV mode')
+})

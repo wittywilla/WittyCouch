@@ -333,7 +333,13 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
           </div>
         </div>
       )}
-      {phase === 'starting' && <div className="ml-panel" role="status"><p>{message}</p></div>}
+      {/* Starting can take up to two minutes (the PC waking a game): a way back, by keyboard and remote too. */}
+      {phase === 'starting' && (
+        <div className="ml-panel" role="status">
+          <p>{message}</p>
+          <div className="ml-row"><button className="ml-btn" autoFocus onClick={() => { gone.current = true; void leave(false) }}>Cancel</button></div>
+        </div>
+      )}
       {phase === 'ended' && (
         <div className="ml-panel" role="alert">
           <p>{message}</p>

@@ -51,7 +51,9 @@ export default function CouchPage() {
   const [adding, setAdding] = useState(false)
   const [finding, setFinding] = useState(false)
   const [found, setFound] = useState<Found[] | null>(null)
-  const load = () => api.get<Host[]>(`${COUCH}/hosts`).then(setHosts).catch((e) => toast(e.message))
+  const [listFailed, setListFailed] = useState(false)
+  // A list that can't be read says so, with a way to try again, rather than spinning.
+  const load = () => api.get<Host[]>(`${COUCH}/hosts`).then((l) => { setHosts(l); setListFailed(false) }).catch((e) => { if (hosts) toast(e.message); else setListFailed(true) })
   useEffect(() => { load() }, [])
   const add = async (addr: string) => {
     setAdding(true)
@@ -72,9 +74,10 @@ export default function CouchPage() {
       <div className="toolbar"><h1>Game PCs</h1><div className="grow" /><PageHelp to="game-rigs" /></div>
       <p className="muted">Play the games on any PC running Sunshine, here in your browser. It might be yours, or a friend’s. Each PC pairs once, with a PIN typed on that PC, and your pairings are yours alone.</p>
       {st && <NotReady st={st} />}
-      {!hosts ? <Spinner /> : hosts.length > 0 && (
-        <div data-gm-section><SpecPage bare page={couchHostsSpec(hosts)} /></div>
-      )}
+      {listFailed ? <LoadError what="your PCs" onRetry={() => { setListFailed(false); void load() }} />
+        : !hosts ? <Spinner />
+        : hosts.length > 0 ? <div data-gm-section><SpecPage bare page={couchHostsSpec(hosts)} /></div>
+        : <EmptyState icon={<IconGamepad />} title="No PCs yet" text="Add one below: find it on your network, or type its address." />}
       <section className="rig-method" aria-label="Add a PC">
         <h2>Add a PC</h2>
         <div className="rig-row-actions"><button className="btn primary" disabled={finding} onClick={find}>{finding ? 'Looking…' : 'Find PCs on the network'}</button></div>
@@ -103,15 +106,24 @@ export function CouchHostPage() {
   const { id } = useParams()
   const nav = useNavigate()
   const st = useCouchStatus()
-  const [host, setHost] = useState<Host | null>(null)
+  // undefined while it's being read; null when this PC isn't on the list (removed, or a wrong address).
+  const [host, setHost] = useState<Host | null | undefined>(undefined)
+  const [hostFailed, setHostFailed] = useState(false)
   const [apps, setApps] = useState<App[] | null>(null)
   const [pairing, setPairing] = useState<Pairing | null>(null)
   const [appsError, setAppsError] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [sure, setSure] = useState(false)
   const [waking, setWaking] = useState<'' | 'waiting' | 'late'>('')
-  const load = () => api.get<Host[]>(`${COUCH}/hosts`).then((l) => setHost(l.find((h) => String(h.id) === id) || null)).catch((e) => toast(e.message))
-  const loadApps = () => api.get<App[]>(`${COUCH}/hosts/${id}/apps`).then((a) => { setApps(a); setAppsError('') }).catch((e) => setAppsError(e.message))
+  const load = () => api.get<Host[]>(`${COUCH}/hosts`)
+    .then((l) => { setHost(l.find((h) => String(h.id) === id) || null); setHostFailed(false) })
+    .catch((e) => { if (host) toast(e.message); else setHostFailed(true) })
+  const [refreshing, setRefreshing] = useState(false)
+  // fresh: read the PC's list and its pictures again now, instead of what was kept.
+  const loadApps = (fresh = false) => {
+    if (fresh) setRefreshing(true)
+    return api.get<App[]>(`${COUCH}/hosts/${id}/apps${fresh ? '?fresh=1' : ''}`).then((a) => { setApps(a); setAppsError('') }).catch((e) => setAppsError(e.message)).finally(() => setRefreshing(false))
+  }
   useEffect(() => {
     load()
     const t = window.setInterval(() => { if (!document.hidden) load() }, 10000)
@@ -143,7 +155,13 @@ export function CouchHostPage() {
   }, [waking, id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (host && host.state !== 'asleep') setWaking('') }, [host?.state]) // eslint-disable-line react-hooks/exhaustive-deps
   const quit = async () => { try { await api.post(`${COUCH}/hosts/${id}/quit`); load() } catch (e: any) { toast(e.message) } }
-  if (!host) return <Spinner />
+  if (host === null) return (
+    <div className="gm-page">
+      <BackLink to="/couch" label="Game PCs" />
+      <EmptyState icon={<IconGamepad />} title="This PC isn’t on your list" text="It may have been removed. Your PCs are on the Game PCs page." />
+    </div>
+  )
+  if (!host) return hostFailed ? <LoadError what="this PC" onRetry={() => { setHostFailed(false); void load() }} /> : <Spinner />
   const hostSpec = pcSpec({ name: host.name, state: host.state, message: host.message, currentGame: host.currentGame, paired: host.paired, canWake: host.canWake && waking !== 'waiting', canQuit: host.state === 'busy' }, { wakeLabel: waking === 'late' ? 'Try again' : undefined })
   const list = (apps || []).filter((a) => showAll || !a.isDesktop)
   const hidden = (apps || []).length - list.length
@@ -189,9 +207,14 @@ export function CouchHostPage() {
               </Link>
             ))}
           </div>
-          {hidden > 0 && <p><button className="btn sm ghost" onClick={() => setShowAll(true)}>Show the PC’s desktop too</button></p>}
+          <p className="gm-apps-actions">
+            {hidden > 0 && <button className="btn sm ghost" onClick={() => setShowAll(true)}>Show the PC’s desktop too</button>}
+            <button className="btn sm ghost" onClick={() => void loadApps(true)} disabled={refreshing}>{refreshing ? 'Reading the list…' : 'Read the list again'}</button>
+          </p>
         </>
-      ) : !appsError && <Spinner />)}
+      ) : !appsError && (host.state === 'online' || host.state === 'busy'
+        ? <Spinner />
+        : <p className="muted" role="status">Its games show here once it’s on and awake.</p>))}
       <LegalNote kind="thirdPartyServer" />
     </div>
   )
