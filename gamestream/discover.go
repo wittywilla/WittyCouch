@@ -21,6 +21,17 @@ import (
 
 const serviceName = "_nvstream._tcp.local."
 
+// MaxFound is the most PCs one search keeps. Answers come from anything on the network, and each
+// one kept is then asked who it is, so a device that names thousands isn't followed.
+const MaxFound = 32
+
+// keepFound adds f to what a search found, unless it has as many as it keeps.
+func keepFound(found map[string]Found, f Found) {
+	if _, ok := found[f.Address]; ok || len(found) < MaxFound {
+		found[f.Address] = f
+	}
+}
+
 // Found is one PC that answered.
 type Found struct {
 	Name    string `json:"name"`
@@ -133,7 +144,7 @@ func Browse(ctx context.Context, wait time.Duration) ([]Found, error) {
 				}
 				for _, f := range parseAnswer(buf[:n], ip.Unmap()) {
 					mu.Lock()
-					found[f.Address] = f
+					keepFound(found, f)
 					mu.Unlock()
 				}
 			}

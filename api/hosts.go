@@ -265,11 +265,18 @@ func (a *App) find(ctx context.Context, u person) ([]found, error) {
 	out := []found{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
+	slots := make(chan struct{}, 8) // a few at a time, which is plenty on a home network
 	for _, f := range list {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			defer recoverLog(a, "asking a PC")
+			select {
+			case slots <- struct{}{}:
+			case <-ctx.Done():
+				return
+			}
+			defer func() { <-slots }()
 			info, err := (&gamestream.Rig{Address: f.Address, Port: f.Port, Policy: policy}).Hello(ctx)
 			if err != nil {
 				return
