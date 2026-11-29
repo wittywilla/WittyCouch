@@ -3,6 +3,12 @@
 What changed in WittyCouch, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## 0.5.0
+
+### What's new
+
+- **Made for WittyMediaServer 0.9.** Module API 6, built with WittyModule 0.6.0, for servers 0.9.0-alpha to 0.9.x. Servers 0.8.x keep the 0.4.x line.
+
 ## 0.4.4
 
 - **Updated dependencies:** esbuild from 0.27.7 to 0.28.2; github.com/pion/ice/v4 from 4.4.8 to 4.4.9.
