@@ -27,6 +27,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -51,6 +52,8 @@ type Sunshine struct {
 	HugeImage          bool
 	NotImage           bool
 	WebUser, WebPass   string
+
+	assets atomic.Int64 // pictures asked for
 
 	mu         sync.Mutex
 	base       int
@@ -294,7 +297,11 @@ func (s *Sunshine) handleApps(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, b.String())
 }
 
+// Assets is how many game pictures have been asked for.
+func (s *Sunshine) Assets() int64 { return s.assets.Load() }
+
 func (s *Sunshine) handleAsset(w http.ResponseWriter, r *http.Request) {
+	s.assets.Add(1)
 	id, _ := strconv.Atoi(r.URL.Query().Get("appid"))
 	w.Header().Set("Content-Type", "image/png")
 	switch {

@@ -794,6 +794,17 @@ func (a *App) appsOf(ctx context.Context, u person, h *pcHost, fresh bool) ([]pc
 			defer wg.Done()
 			defer recoverLog(a, "game picture")
 			defer func() { <-sem }()
+			dst := a.artPath(u.ID, h.ID, app.ID)
+			// A picture already kept is used again: they hardly ever change, and asking for every
+			// one each time the list is read again keeps the PC busy. A fresh list reads them.
+			if !fresh {
+				if st, err := os.Stat(dst); err == nil && st.Size() > 0 && st.Size() <= maxAppArt {
+					if data, err := os.ReadFile(dst); err == nil {
+						sums[i] = sha256.Sum256(data)
+						return
+					}
+				}
+			}
 			data, _, err := client.AppImage(ctx, app.ID)
 			if err != nil || len(data) > maxAppArt {
 				return
@@ -801,7 +812,6 @@ func (a *App) appsOf(ctx context.Context, u person, h *pcHost, fresh bool) ([]pc
 			sums[i] = sha256.Sum256(data)
 			// Written beside it and moved into place: two lists read at once write the same picture,
 			// and a half-written one would be served, and kept by browsers for an hour.
-			dst := a.artPath(u.ID, h.ID, app.ID)
 			if f, err := os.CreateTemp(filepath.Dir(dst), ".art-*"); err == nil {
 				_, werr := f.Write(data)
 				cerr := f.Close()
