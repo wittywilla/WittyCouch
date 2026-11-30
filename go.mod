@@ -39,5 +39,5 @@ require (
 
 require (
 	github.com/wittywilla/wittymodule v0.6.0
-	modernc.org/sqlite v1.62.0
+	modernc.org/sqlite v1.63.0
 )
