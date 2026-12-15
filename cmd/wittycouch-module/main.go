@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-// Command wittycouch-module is WittyCouch's service (module API 5): it answers WittyCouch's own
+// Command wittycouch-module is WittyCouch's service (module API 6): it answers WittyCouch's own
 // routes, which the server passes on at /api/modules/wittycouch/..., the sources of its SDUI pages,
 // and its lifecycle. It talks to the computers games run on, and holds the streams from them. It
 // runs while it's in use, and listens on this machine only. See package service in WittyModule.

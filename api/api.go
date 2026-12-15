@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-// Package api is WittyCouch's own HTTP API (module API 5): the routes WittyMediaServer passes to it
+// Package api is WittyCouch's own HTTP API (module API 6): the routes WittyMediaServer passes to it
 // at /api/modules/wittycouch/... once it has checked that someone is signed in (integration.json),
 // the sources of its SDUI pages, and its lifecycle. It keeps each person's PCs in WittyCouch's own
 // database (package store) and their keys and the PCs' pictures in its own folder, and asks the

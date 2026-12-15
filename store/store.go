@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-// Package store is WittyCouch's own database (module API 5): a SQLite file in the module's own
+// Package store is WittyCouch's own database (module API 6): a SQLite file in the module's own
 // folder (WITTYMODULE_DATA), with migrations WittyCouch owns. It refers to the server's user ids as
 // they are. It starts empty: nothing is brought over from a server's database.
 package store

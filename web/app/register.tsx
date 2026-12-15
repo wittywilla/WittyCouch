@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 //
-// WittyCouch's screens in WittyMediaServer's web app (module API 5; integration.json says what it
+// WittyCouch's screens in WittyMediaServer's web app (module API 6; integration.json says what it
 // claims). The app calls register(host) once, when one of these is first needed: Game PCs, one PC's
 // page, the player around a stream, and Settings, Game PCs. Every other app draws the SDUI pages
 // in sdui.json (wittycouch, wittycouch-host) instead.

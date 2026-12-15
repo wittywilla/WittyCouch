@@ -15,7 +15,7 @@ import { COUCH } from './paths'
 import './couch.css'
 
 // Your own list of PCs running Sunshine, and the games on them (WittyCouch's screens in the web
-// app, module API 5). Anyone allowed can connect to any PC they can pair with: nothing here is
+// app, module API 6). Anyone allowed can connect to any PC they can pair with: nothing here is
 // shared with other accounts. Every call is WittyCouch's own route.
 
 type Host = { id: number; name: string; address: string; port?: number; paired: boolean; state: string; message: string; currentGame?: string; canWake: boolean; public?: boolean }

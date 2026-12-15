@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-// Package ui is this module's server-driven UI (module API 5; WittyMediaServer docs/SDUI-MODULES.md):
+// Package ui is this module's server-driven UI (module API 6; WittyMediaServer docs/SDUI-MODULES.md):
 // the Game PCs pages every app draws, the Apple TV and Android TV apps among them, which have no web
 // view for the module's web part. Their sources are answered by WittyCouch's service (package api),
 // and every row that does something runs one of WittyCouch's own commands, on its own routes.
