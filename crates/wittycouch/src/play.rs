@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 WittyWilla and contributors
+
+//! What a device asks of a stream, kept to what is sensible, and where a stream may connect.
+
+use serde::{Deserialize, Serialize};
+use std::net::{IpAddr, SocketAddr};
+use wittycouch_gamestream::{Error, Policy};
+
+/// What a device wants. A person's request ends up deciding what an encoder on someone's PC does,
+/// so every number is held to a range.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
+pub struct PlayRequest {
+    /// Picture width in pixels, 640 to 3840 (1920 when left out).
+    #[serde(default)]
+    pub width: i64,
+    /// Picture height, 360 to 2160 (1080).
+    #[serde(default)]
+    pub height: i64,
+    /// Frames a second, 24 to 120 (60).
+    #[serde(default)]
+    pub fps: i64,
+    /// Bitrate in kbps, 1000 to 150000 (20000).
+    #[serde(default)]
+    pub bitrate: i64,
+}
+
+/// The request body's size limit.
+pub const MAX_PLAY_BODY: usize = 4096;
+
+impl PlayRequest {
+    /// Puts every number in its range, and the picture's size on even numbers, as encoders need.
+    pub fn clean(self) -> Clean {
+        fn clamp(v: i64, lo: i64, hi: i64, def: i64) -> i64 {
+            if v == 0 { def } else { v.clamp(lo, hi) }
+        }
+        let even = |v: i64| u32::try_from(v & !1).unwrap_or(2);
+        Clean {
+            width: even(clamp(self.width, 640, 3840, 1920)),
+            height: even(clamp(self.height, 360, 2160, 1080)),
+            fps: u32::try_from(clamp(self.fps, 24, 120, 60)).unwrap_or(60),
+            bitrate: u32::try_from(clamp(self.bitrate, 1000, 150_000, 20_000)).unwrap_or(20_000),
+        }
+    }
+}
+
+/// A [`PlayRequest`] in its ranges.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Clean {
+    /// Width in pixels.
+    pub width: u32,
+    /// Height in pixels.
+    pub height: u32,
+    /// Frames a second.
+    pub fps: u32,
+    /// kbps.
+    pub bitrate: u32,
+}
+
+/// Rebuilds where the stream connects from what the PC said. The stream connects where this says,
+/// and a far end has no business naming somewhere else: only its scheme and port are used, with the
+/// address already checked.
+pub fn clean_session_url(raw: &str, ip: &str) -> Result<String, Error> {
+    let bad = || Error::msg("the PC gave a stream address that doesn't look right");
+    let (scheme, rest) = raw.split_once("://").ok_or_else(bad)?;
+    if scheme != "rtsp" && scheme != "rtspenc" {
+        return Err(bad());
+    }
+    let rest = rest.strip_suffix('/').unwrap_or(rest);
+    if rest.contains('/') {
+        return Err(bad());
+    }
+    let (_, port) = rest.rsplit_once(':').ok_or_else(bad)?;
+    if port.is_empty() || port.len() > 5 || !port.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(bad());
+    }
+    let port: u32 = port.parse().map_err(|_| bad())?;
+    if !(1024..=65535).contains(&port) {
+        return Err(bad());
+    }
+    let ip: IpAddr = ip.parse().map_err(|_| bad())?;
+    Ok(format!("{scheme}://{}", SocketAddr::new(ip, u16::try_from(port).map_err(|_| bad())?)))
+}
+
+/// Turns an address into the IP the stream should connect to, which is checked here as it connects
+/// where it is told.
+pub async fn resolve_allowed(address: &str, policy: Policy) -> Result<String, Error> {
+    if let Ok(ip) = address.parse::<IpAddr>() {
+        policy.allow(ip)?;
+        return Ok(ip.to_string());
+    }
+    let ips: Vec<IpAddr> = tokio::net::lookup_host((address, 0)).await.map_err(|_| Error::NoAnswer)?.map(|a| a.ip()).collect();
+    if ips.is_empty() {
+        return Err(Error::NoAnswer);
+    }
+    for ip in &ips {
+        policy.allow(*ip)?;
+    }
+    Ok(unmap(ips[0]).to_string())
+}
+
+fn unmap(ip: IpAddr) -> IpAddr {
+    match ip {
+        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(ip, IpAddr::V4),
+        v4 => v4,
+    }
+}

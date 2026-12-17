@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "access": {
+      "type": "string",
+      "title": "Who can use it",
+      "description": "A PC's desktop is outside anything age limits can reach, so Kids and Guest profiles and limited accounts start without this. Administrators can always.",
+      "default": "adults",
+      "oneOf": [
+        {
+          "const": "adults",
+          "title": "Adult profiles with no limits set"
+        },
+        {
+          "const": "everyone",
+          "title": "Everyone, Kids and Guest profiles too"
+        },
+        {
+          "const": "admins",
+          "title": "Admins only"
+        }
+      ]
+    },
+    "private": {
+      "type": "boolean",
+      "title": "PCs on this server's own network",
+      "description": "This has the server connect wherever a person says. It only ever speaks this one protocol.",
+      "default": true
+    },
+    "internet": {
+      "type": "boolean",
+      "title": "PCs over the internet, such as a friend's",
+      "default": true
+    },
+    "customPorts": {
+      "type": "boolean",
+      "title": "Ports other than the usual one",
+      "description": "Off makes it harder to use this to look for what's open on a network.",
+      "default": false
+    },
+    "maxStreams": {
+      "type": "integer",
+      "title": "Streams at once",
+      "description": "How many games this server streams at the same time, in all.",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 16
+    },
+    "udpPort": {
+      "type": "integer",
+      "title": "UDP port",
+      "description": "0: any free port. Choose one to forward on your router, or to publish from a container.",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "publicIp": {
+      "type": "string",
+      "title": "This server's public address",
+      "description": "Told to browsers away from home as a place to reach this server. Empty: only its own network addresses.",
+      "default": "",
+      "maxLength": 100
+    },
+    "stun": {
+      "type": "string",
+      "title": "STUN server",
+      "description": "To find this server's address as the internet sees it. Empty: nothing leaves your network.",
+      "default": "",
+      "maxLength": 300
+    }
+  }
+}
