@@ -56,6 +56,7 @@ test('the player\'s view asks for what a game needs, and the manifest says why f
   assert.equal(manifest.data.uninstall, 'ask')
   assert.equal(manifest.api, '7')
   assert.equal(manifest.processes.main.run, 'on-demand')
+  assert.deepEqual(manifest.events.subscribe, [{ type: 'user.deleted', wake: true }])
 })
 
 test('every route the pages call is one api.json documents, for a signed-in person', () => {

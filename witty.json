@@ -72,5 +72,13 @@
       "title": "Add a PC",
       "fallback": false
     }
+  },
+  "events": {
+    "subscribe": [
+      {
+        "type": "user.deleted",
+        "wake": true
+      }
+    ]
   }
 }
