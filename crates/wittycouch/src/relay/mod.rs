@@ -392,14 +392,12 @@ impl Session {
         self.0.ended.load(Ordering::SeqCst)
     }
 
-    #[cfg(test)]
     /// How many video frames and audio packets have come from the PC.
     pub fn counts(&self) -> (u64, u64) {
         (self.0.frames.load(Ordering::Relaxed), self.0.packets.load(Ordering::Relaxed))
     }
 }
 
-#[cfg(test)]
 /// A video frame as the PC's stream gives it, for tests that stand in for the PC.
 pub fn frame(data: &[u8], key: bool, pts90k: u32) -> Event {
     Event::Video { data: bytes::Bytes::copy_from_slice(data), key, pts90k }
