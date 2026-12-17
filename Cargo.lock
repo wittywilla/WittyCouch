@@ -2613,7 +2613,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 [[package]]
 name = "witty"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?branch=sdk%2Fwitty-0.10#8e7d00dde67eabc7edd4a0ccd2aa888d5e5705b4"
+source = "git+https://github.com/wittywilla/WittyModule?rev=bc4181796b5141e953938b94faf8ce1ddfea3f66#bc4181796b5141e953938b94faf8ce1ddfea3f66"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2631,7 +2631,7 @@ dependencies = [
 [[package]]
 name = "witty-api"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?branch=sdk%2Fwitty-0.10#8e7d00dde67eabc7edd4a0ccd2aa888d5e5705b4"
+source = "git+https://github.com/wittywilla/WittyModule?rev=bc4181796b5141e953938b94faf8ce1ddfea3f66#bc4181796b5141e953938b94faf8ce1ddfea3f66"
 dependencies = [
  "axum",
  "http-body-util",
@@ -2694,7 +2694,7 @@ dependencies = [
 [[package]]
 name = "wittycouch-host"
 version = "0.5.0"
-source = "git+https://github.com/wittywilla/WittyCouchHost?branch=rust-0.10#35baf611c2bc20ef68300915d01a90b9b5f3fa33"
+source = "git+https://github.com/wittywilla/WittyCouchHost?rev=35baf611c2bc20ef68300915d01a90b9b5f3fa33#35baf611c2bc20ef68300915d01a90b9b5f3fa33"
 dependencies = [
  "aes 0.9.4",
  "aes-gcm",
