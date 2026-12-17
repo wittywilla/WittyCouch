@@ -179,19 +179,19 @@
           }
         },
         {
-          "id": "add",
-          "component": "NativeView",
-          "props": {
-            "view": "wittycouch.add",
-            "fallback": false
-          }
-        },
-        {
           "id": "needs",
           "component": "Notice",
           "props": {
             "text": "The PC needs Sunshine, a free program its owner installs. A PC over the internet is added by its address, in a browser.",
             "tone": "info"
+          }
+        },
+        {
+          "id": "add",
+          "component": "NativeView",
+          "props": {
+            "view": "wittycouch.add",
+            "fallback": false
           }
         }
       ]
@@ -255,13 +255,12 @@
           },
           "when": {
             "platform": [
-              "phone",
-              "tablet",
-              "tv",
               "android",
               "ios",
               "tvos",
-              "androidtv"
+              "androidtv",
+              "visionos",
+              "quest"
             ]
           }
         }
