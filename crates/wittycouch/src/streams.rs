@@ -190,7 +190,7 @@ impl App {
         })
         .await
         .map_err(|e| Fail::new(502, e))?;
-        let st = Arc::new(Streaming { id: sid.clone(), user: who.id, host_id, app_id, title: title.into(), client, session });
+        let st = Arc::new(Streaming { id: sid.clone(), user: who.id, host_id, title: title.into(), client, session });
         self.st().sessions.insert(sid.clone(), st.clone());
         if st.session.ended() {
             // Before it was listed, so nothing else would take it off.

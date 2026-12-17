@@ -305,7 +305,7 @@ async fn attempts_are_limited_per_person() {
     f.settings().garbage = true;
     let addr = format!("127.0.0.1:{}", f.port());
     let mut hit = None;
-    for _ in 0..crate::hosts::ATTEMPTS + 3 {
+    for _ in 0..crate::app::ATTEMPTS_LIMIT + 3 {
         if let Err(e) = rig.app.add(&adult(), &rig.set, &addr, "").await
             && e.status == 429
         {
@@ -378,7 +378,7 @@ async fn each_persons_own() {
     let rows = rig.app.rows(&adult(), set, crate::sources::HOST, &host_req(&id)).await;
     assert!(rows.len() >= 2 && rows[rows.len() - 1]["action"]["op"] == crate::sources::CMD_REMOVE, "{rows:?}");
     let rows = rig.app.rows(&adult(), set, crate::sources::APPS, &host_req(&id)).await;
-    assert!(rows.len() == 3 && rows[2]["title"] == "Desktop" && rows[0].get("action").is_none(), "{rows:?}");
+    assert!(rows.len() == 3 && rows[2]["title"] == "Desktop" && !rows[0].contains_key("action"), "{rows:?}");
     assert!(rows[0]["route"].as_str().unwrap().starts_with("/page/wittycouch-play?item="), "{rows:?}");
     assert!(rig.app.rows(&kid(), set, crate::sources::HOSTS, &none_req()).await.is_empty(), "a kid's rows");
 
@@ -430,7 +430,7 @@ async fn finding_marks_what_was_added() {
     let off = Settings { private: false, ..rig.set.clone() };
     assert!(rig.app.find_route(&adult(), &off).await.unwrap().is_empty(), "nothing is looked for on a network that isn't allowed");
     let rows = rig.app.rows(&adult(), &rig.set, crate::sources::FOUND, &none_req()).await;
-    assert!(rows[0]["trailing"] == "Added" && rows[0].get("action").is_none(), "{rows:?}");
+    assert!(rows[0]["trailing"] == "Added" && !rows[0].contains_key("action"), "{rows:?}");
 }
 
 #[tokio::test]

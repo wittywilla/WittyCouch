@@ -6,7 +6,6 @@
 use crate::{
     app::{APPS_LIFE, App, MAX_APP_ART, MAX_APPS, PcApp},
     fail::{Fail, Res},
-    hosts::connect_message,
     settings::{Settings, Who},
     store::PcHost,
 };
@@ -162,9 +161,4 @@ impl App {
         let content_type = if data.len() > 3 && data[0] == 0xff && data[1] == 0xd8 { "image/jpeg" } else { "image/png" };
         Ok(Art { data, content_type })
     }
-}
-
-/// The message for a PC that can't be read, for tests of what a person is told.
-pub fn unreadable(who: &Who, e: &wittycouch_gamestream::Error) -> String {
-    connect_message(who, e)
 }

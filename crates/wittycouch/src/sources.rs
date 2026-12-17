@@ -26,6 +26,7 @@ pub const HOST: &str = "wittycouch.host";
 pub const APPS: &str = "wittycouch.apps";
 
 /// The page of a person's PCs.
+#[cfg(test)]
 pub const PAGE_HOSTS: &str = "wittycouch";
 /// The page of one PC.
 pub const PAGE_HOST: &str = "wittycouch-host";

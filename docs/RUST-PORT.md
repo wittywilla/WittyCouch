@@ -1,0 +1,85 @@
+# The module layer in Rust (module API 7)
+
+The control client is `crates/wittycouch-gamestream` (see RUST-PORT-GAMESTREAM.md). The module is `crates/wittycouch` (binary `wittycouch`), the pages are `src/` (built by `scripts/build.mjs`), and the files of the module are `witty.json`, `api.json`, `settings.json` and `screens.json`. There are no `.go` files left.
+
+## How it is put together
+
+- **One process, on demand** (`run: on-demand`, `idleStop: 2m`), on a current-thread runtime. `busy` is true while any stream or pairing runs, so the server never stops it under a game.
+- **The stream library is linked** (`wittycouch_host`, git dependency): no second program, so `/status` says `ready: true` always and the "needs a program" paths of 0.9 (`no-sunshine` state from a missing program, the admin note) do not exist. A PC that does not answer as a game-stream server is still `error`.
+- **The browser leg is `str0m`** (sans-IO WebRTC, pure Rust crypto, no C). H.264 and Opus pass through untouched. `relay/rtc.rs` runs one viewer; `relay/net.rs` owns the UDP socket(s); `relay/mod.rs` joins a viewer to the library's events; `relay/input.rs` checks what the page's data channel sends before it reaches the PC.
+- **Data** is in the module's data folder: `pcs.json` (a small JSON file, written whole through a temporary file and a rename), `identities/u<id>/` (the person's certificate and key) and `art/`. No SQLite, no database crate: one file for at most 32 PCs a person is lighter than an engine, and idle costs nothing.
+- **Pages:** the player is the view `play` (`fullscreen`, `pointer-lock`, `gamepad`, `autoplay`); the page that adds a PC and says how to install and how to play is the view `add`. The list, each PC and the list of games are screens (sources `hosts`, `found`, `host`, `apps`; commands `host.add`, `wake`, `quit`, `pair`, `pairCancel`, `remove` calling the routes by operationId). An app that cannot show module views shows the lists alone (`fallback: false`).
+
+## Decisions
+
+| Decision | Why |
+|---|---|
+| CouchHost as a library, not a child program | One process, no pipe protocol to keep, no second install, no per-session process start. The 0.9 start-values-on-one-line and check-program tests have nothing left to test. |
+| `str0m` | Pure Rust, sans-IO (the module owns the sockets and the clock), small, and rust-crypto needs no C. A page's offer is answered with H.264 and Opus only. |
+| JSON file store | Low-end hardware is a major priority. Reads are in memory; writes are rare. |
+| UDP port interim | The module declares `network.listen.lan` and opens its socket itself, from the `udpPort` setting (0: any free port). The choice is behind one function, `relay::net::media_port`. When the SDK's sockets branch (`sdk/sockets`, `network.ports` / `grants.ports`) lands, that function becomes a request for a granted port and nothing else moves. |
+| Candidates | Every private IPv4 interface address, the `publicIp` setting if set (added as well as, not instead of, the interface addresses), and a STUN-learned address for each `stun` server. A fixed port is shared by every stream through one socket that tells streams apart by the ICE user name. |
+| One stream a person; `maxStreams` in all | As 0.9: a new start ends the old one only once it is allowed to go ahead. Streams end on stop, on `user.deleted`, when the PC ends them, and after 60 s with no viewer. |
+| Errors | The 0.9 wording and codes, as RFC 9457 problems that also carry `error` (what the 0.9 page read), `Retry-After` on 429. |
+
+## Rows
+
+Status: **done** = carried over and tested; **partial** = carried over but something is missing or differently placed (what is said); tests are Rust (`cargo test`, file in `crates/wittycouch/src`) or web (`npm test`).
+
+| Row | Where | Test | Status |
+|---|---|---|---|
+| COU-001 status | `routes.rs` `status_body` | `tests::who_may_use_it` | done |
+| COU-002 find | `hosts.rs` `find_route`, `sources.rs` FOUND | `finding_marks_what_was_added` | done (discovery itself: gamestream crate tests) |
+| COU-003 hosts | `hosts.rs` | `each_persons_own`, `answers_give_nothing_away` | done; `no-sunshine` only when a PC does not answer as one |
+| COU-004 add | `hosts.rs` `add` | `address_rules`, `adding_and_removing` | done |
+| COU-005 rename | `hosts.rs` | `each_persons_own`, `adding_and_removing` | done |
+| COU-006 remove | `hosts.rs` | `removing_a_pc_ends_its_streams`, `each_persons_own` | done |
+| COU-007..009 pair | `hosts.rs` | `pairing_can_be_cancelled_and_reported`, `each_persons_own` | done |
+| COU-010 apps | `apps.rs` | `each_persons_own`, `game_pictures_are_kept`, `rows` test in screens | done; the "show the desktop" and "read the list again" buttons are not in the list screen (route has `fresh`) so **partial** |
+| COU-011 art | `apps.rs`, `routes.rs` | `game_pictures_are_kept` | done |
+| COU-012 play | `streams.rs` | `streams_through_the_library`, `as_many_streams_as_the_setting_says`, `play_requests_are_kept_to_their_ranges` | done |
+| COU-013 wake | `hosts.rs` | `wake_needs_what_it_needs` | done |
+| COU-014 quit | `hosts.rs` | `streams_through_the_library` (`end` with quit), screens test | done |
+| COU-015..017 sessions | `streams.rs` | `streams_through_the_library` | done |
+| COU-016 relay | `relay/` | `a_viewer_gets_media_and_sends_input`, `a_new_viewer_takes_over`, `the_stream_*`, `only_input_messages_pass`, `stun_is_spoken_exactly`, `media_candidates_follow_the_plan` | done against a fake event source and an in-process browser peer; **not proven against a real PC or a real browser** |
+| COU-018 pairing security | gamestream crate | its tests | done there |
+| COU-019 rate limit | `app.rs` | `attempts_are_limited_per_person` | done |
+| COU-020..024 settings | `settings.rs`, `settings.json` | `settings_have_their_defaults_and_ranges`, `who_may_use_it`, `address_rules`, `as_many_streams...`, web `settings` test | done |
+| COU-025 udpPort | `relay/net.rs` | `media_candidates_follow_the_plan` | partial: the module opens the port itself (see decisions); binding a given port twice or behind a firewall is not tested |
+| COU-026 publicIp, COU-027 stun | `relay/net.rs`, `relay/stun.rs` | `media_candidates_follow_the_plan`, `stun_is_spoken_exactly` | partial: STUN answers are parsed from fixed bytes; no real STUN server was asked |
+| COU-028 packet size | `streams.rs` | `streams_through_the_library`, `only_a_pc_on_the_internet_is_remote` | done (1392 local; 1024 for a PC on the internet) |
+| COU-029..031 play settings | `src/prefs.ts`, `src/Player.tsx` | web `prefs.test.mjs` | done; remembered with the page's own storage, which a sandboxed view may not have (then the screen's defaults are used every time): **partial** |
+| COU-032 game menu | `src/Player.tsx` | none (needs a browser) | **partial**, not run |
+| COU-033 input | `src/input.ts`, `relay/input.rs` | web `input.test.mjs`, `only_input_messages_pass` | done for the messages; controllers, touch and pointer lock were not run in a browser |
+| COU-034 ways to play per platform | `sources.rs` (mode client), `src/plan.ts`, `src/AddPc.tsx` | web `plan.test.mjs`, screens test | **partial**: web and desktop play in the page; other apps' rows say to use Moonlight. The module cannot tell which app asks, so the screen chooses by `when.platform`. The command to copy and the hand-over are in `plan.ts` (tested) but the apps do not draw them yet |
+| COU-035 install guidance | `src/plan.ts`, `src/AddPc.tsx` | web `plan.test.mjs` | done |
+| COU-036 list page | `screens.json`, `sources.rs`, `src/AddPc.tsx` | screens tests | partial: no wake-wait/late messages on a PC's page |
+| COU-037 play page | `screens.json` `wittycouch-play`, view `play` | web `test-web.mjs` | done (not run in a browser) |
+| COU-038 settings section | `settings.json` | web test | done |
+| COU-039 pages, sources, commands, nav | `screens.json` | `tests/screens.rs`, web test, `witty check --strict` | done; the nav entry is in `navigation`, not `extends.menus` (the SDK offers `navigation`) |
+| COU-040 uninstall | `data.uninstall: "ask"` | `witty check` | done |
+| COU-041 user deleted | `routes.rs`, `app.rs` | `an_account_that_goes_takes_its_streams`, `each_persons_own` | done |
+| COU-042 relay watch | `relay/mod.rs` | `a_stream_nobody_watches_ends`, `closing_ends_a_stream_the_library_stopped_reading` | done (the library is in-process, so "the program stopped" is the library's events ending) |
+| COU-043 caches | `apps.rs` | `game_pictures_are_kept` | done |
+| COU-044 wake limits | `hosts.rs` | `wake_needs_what_it_needs` | done |
+| COU-045 pairing time | `hosts.rs` | `pairing_can_be_cancelled_and_reported` | done (3 min; the 3-minute wait itself is the gamestream crate's) |
+| COU-046 identity key | `app.rs` | `each_persons_own` | done |
+| COU-047 CI | `.github/workflows` from `witty workflows` | n/a | done |
+| COU-048 real-server test | none | none | **not ported**: a real game PC and browser are needed. Tests use the control client's fake PC and a fake stream. |
+
+Go tests and what became of them: TestWhoMayUseIt, TestAddressRules, TestAnswersGiveNothingAway, TestFailureTakesAsLongWhateverHappened, TestRateLimit, TestEachPersonsOwn, TestStreamsThroughTheProgram, TestSessionAddressIsRebuilt and TestGamePicturesAreKept are Rust tests of the same names (snake case). TestNoProgramSaysSo, TestStartValuesStayOnTheirLine, TestCheckProgramIsGivenNothing and TestSpeaksProtocolIsExact are obsolete (no program). TestStreamStartsAndEnds, TestStreamFailures, TestOnlyInputMessagesPass, TestOfferAfterTheEndIsRefused and TestViewerGetsMediaAndSendsInput are in `tests/relay.rs`. TestSDUIFile/TestServerReadsIt, TestManifestFitsThisServer and TestIntegrationFile became `tests/screens.rs`, `scripts/test-web.mjs` and `witty check`. TestPlanPerDevice, TestHostileAppNames, TestAppNameStaysOneWordInEachShell and TestInstallLinksAreTheProjects are `tests/plan.test.mjs`.
+
+## What is not proven
+
+Nothing here was run against a real Sunshine-compatible PC, a real browser, controllers, or a real STUN server. The in-process browser peer proves ICE, DTLS, media in the right order, key-frame waiting and both data channels against the relay's own str0m side, not against a browser's WebRTC stack. The page was built and unit tested, not opened.
+
+## Windows
+
+Nothing in the module is platform specific. `if-addrs` lists interface addresses on Windows too. Two things to check there: the shared media socket binds `0.0.0.0` (the firewall prompt appears for `wittycouch.exe` the first time), and `relay::rtc::local_for` finds the interface for a peer by connecting a UDP socket, which Windows supports. Build with the same commands; esbuild and node tests run unchanged.
+
+## What the SDK lacks for this
+
+- A view cannot tell the module which app is asking; the screens pick wording by `when.platform`.
+- Granted UDP ports (`sdk/sockets`): until then `network.listen.lan` plus the module's own bind.
+- A sandboxed view has no web storage; a per-person setting a view can write would hold the play choices.
+- A form control for an address in screens (the view `add` does it instead).

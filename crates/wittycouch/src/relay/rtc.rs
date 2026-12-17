@@ -64,8 +64,6 @@ pub struct Viewer {
     pub media: mpsc::Sender<Media>,
     /// Ends the viewer.
     pub stop: tokio::sync::oneshot::Sender<()>,
-    /// Finishes when the viewer has ended.
-    pub done: tokio::task::JoinHandle<()>,
 }
 
 /// Something the offer or the sockets got wrong, in words for a person.
@@ -104,8 +102,8 @@ pub async fn start(
     }
     let (mtx, mrx) = mpsc::channel::<Media>(256);
     let (stop, stopped) = tokio::sync::oneshot::channel();
-    let done = tokio::spawn(run(rtc, lease, drx, mrx, stopped, hooks, hello));
-    Ok(Viewer { answer, media: mtx, stop, done })
+    tokio::spawn(run(rtc, lease, drx, mrx, stopped, hooks, hello));
+    Ok(Viewer { answer, media: mtx, stop })
 }
 
 #[derive(Default)]
@@ -218,26 +216,16 @@ fn event(rtc: &mut Rtc, t: &mut Tracks, hooks: &dyn Hooks, hello: Option<&str>, 
                 }
             }
         }
-        Event::ChannelOpen(id, label) => {
-            if label == "control" {
-                t.control = Some(id);
-                if let Some(h) = hello
-                    && let Some(mut c) = rtc.channel(id)
-                {
-                    let _ = c.write(false, h.as_bytes());
-                }
+        Event::ChannelOpen(id, label) if label == "control" => {
+            t.control = Some(id);
+            if let Some(h) = hello
+                && let Some(mut c) = rtc.channel(id)
+            {
+                let _ = c.write(false, h.as_bytes());
             }
         }
-        Event::ChannelData(d) => {
-            if d.binary {
-                hooks.input(&d.data);
-            }
-        }
-        Event::ChannelClose(id) => {
-            if t.control == Some(id) {
-                t.control = None;
-            }
-        }
+        Event::ChannelData(d) if d.binary => hooks.input(&d.data),
+        Event::ChannelClose(id) if t.control == Some(id) => t.control = None,
         Event::KeyframeRequest(_) => hooks.key_frame(),
         _ => {}
     }

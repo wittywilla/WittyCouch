@@ -81,11 +81,6 @@ impl Store {
         Ok(Self { path: Some(path), data: Mutex::new(data) })
     }
 
-    /// A list that is kept nowhere, for tests.
-    pub fn in_memory() -> Self {
-        Self { path: None, data: Mutex::new(Data::default()) }
-    }
-
     fn lock(&self) -> std::sync::MutexGuard<'_, Data> {
         self.data.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }

@@ -138,8 +138,6 @@ pub struct Streaming {
     pub user: i64,
     /// Which of their PCs.
     pub host_id: i64,
-    /// Which game.
-    pub app_id: i64,
     /// Its name.
     pub title: String,
     /// How to reach the PC, to end the game.

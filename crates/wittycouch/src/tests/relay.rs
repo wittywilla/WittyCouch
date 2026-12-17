@@ -231,7 +231,7 @@ fn stun_is_spoken_exactly() {
     r.extend_from_slice(&tx);
     r.extend_from_slice(&[0, 0x20, 0, 8, 0, 1]);
     r.extend_from_slice(&(32853u16 ^ 0x2112).to_be_bytes());
-    r.extend_from_slice(&[192 ^ 0x21, 0 ^ 0x12, 2 ^ 0xa4, 1 ^ 0x42]);
+    r.extend_from_slice(&[192 ^ 0x21, 0x12, 2 ^ 0xa4, 1 ^ 0x42]);
     assert_eq!(parse_response(&r, &tx).map(|a| a.to_string()).as_deref(), Some("192.0.2.1:32853"));
     assert_eq!(parse_response(&r, &[8; 12]), None, "an answer to another question");
     assert_eq!(parse_response(&r[..30], &tx), None);

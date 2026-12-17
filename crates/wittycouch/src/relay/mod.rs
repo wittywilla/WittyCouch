@@ -12,7 +12,6 @@ pub mod net;
 pub mod rtc;
 pub mod stun;
 
-use bytes::Bytes;
 use rtc::{Hooks, Media};
 use serde_json::json;
 use std::{
@@ -68,6 +67,9 @@ pub fn real_launcher() -> Launcher {
     })
 }
 
+/// What is told when a stream ends.
+type EndHook = Box<dyn FnOnce(String) + Send>;
+
 /// What a stream is made of.
 #[derive(Clone)]
 pub struct Options {
@@ -120,7 +122,7 @@ struct Inner {
     ended: AtomicBool,
     ended_note: Notify,
     last_idr: Mutex<Option<Instant>>,
-    on_end: Mutex<Option<Box<dyn FnOnce(String) + Send>>>,
+    on_end: Mutex<Option<EndHook>>,
     frames: AtomicU64,
     packets: AtomicU64,
 }
@@ -379,11 +381,6 @@ impl Session {
         self.0.st().info
     }
 
-    /// Whether a browser is connected now.
-    pub fn viewing(&self) -> bool {
-        self.0.st().viewing
-    }
-
     /// Ends the stream.
     pub fn close(&self) {
         self.0.host.stop();
@@ -395,32 +392,15 @@ impl Session {
         self.0.ended.load(Ordering::SeqCst)
     }
 
-    /// Waits until it has ended.
-    pub async fn wait_ended(&self) {
-        loop {
-            let n = self.0.ended_note.notified();
-            if self.ended() {
-                return;
-            }
-            n.await;
-        }
-    }
-
+    #[cfg(test)]
     /// How many video frames and audio packets have come from the PC.
     pub fn counts(&self) -> (u64, u64) {
         (self.0.frames.load(Ordering::Relaxed), self.0.packets.load(Ordering::Relaxed))
     }
-
-    /// Passes input on as a browser's data channel would.
-    pub fn input(&self, message: &[u8]) -> bool {
-        match input::parse(message) {
-            Some(i) => self.0.host.send(i).is_ok(),
-            None => false,
-        }
-    }
 }
 
+#[cfg(test)]
 /// A video frame as the PC's stream gives it, for tests that stand in for the PC.
 pub fn frame(data: &[u8], key: bool, pts90k: u32) -> Event {
-    Event::Video { data: Bytes::copy_from_slice(data), key, pts90k }
+    Event::Video { data: bytes::Bytes::copy_from_slice(data), key, pts90k }
 }

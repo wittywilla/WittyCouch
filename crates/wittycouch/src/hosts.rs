@@ -4,7 +4,7 @@
 //! Finding, adding, pairing, waking and removing a person's game PCs.
 
 use crate::{
-    app::{ATTEMPTS_LIMIT, App, HOST_LIMIT, Pairing, WAKE_EVERY},
+    app::{App, HOST_LIMIT, Pairing, WAKE_EVERY},
     fail::{Fail, Res},
     settings::{Settings, Who},
     store::PcHost,
@@ -12,13 +12,10 @@ use crate::{
 use futures_util::{StreamExt, future::join_all, stream};
 use serde::Serialize;
 use std::{
-    net::IpAddr,
     sync::Arc,
     time::{Duration, Instant},
 };
-use wittycouch_gamestream::{
-    CancelToken, Client, DEFAULT_PORT, Error, MAX_FOUND, PAIR_TIMEOUT, Reach, check_address, classify, clean_address, discover, new_pin,
-};
+use wittycouch_gamestream::{CancelToken, Client, DEFAULT_PORT, Error, MAX_FOUND, Reach, check_address, clean_address, discover, new_pin};
 
 /// A PC as its owner sees it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -458,14 +455,3 @@ impl App {
 pub fn tracing_note(what: &str, who: &Who, extra: &str) {
     eprintln!("wittycouch: {what} (account {}{}{extra})", who.id, if extra.is_empty() { "" } else { ", " });
 }
-
-/// Whether an address is on a private network (for the page's wording).
-pub fn is_private(ip: IpAddr) -> bool {
-    classify(ip) == Reach::Private
-}
-
-/// The attempts one person gets, for the docs and tests.
-pub const ATTEMPTS: usize = ATTEMPTS_LIMIT;
-
-/// How long a pairing waits, for tests.
-pub const PAIR_WAIT: Duration = PAIR_TIMEOUT;

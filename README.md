@@ -23,9 +23,9 @@ It isn't part of, or made by, the Moonlight or Sunshine projects.
 - **Finds PCs** and pairs with them using a PIN, with the PC's certificate pinned.
 - **Lists a PC's games,** and starts, resumes and quits them. It can wake a PC.
 - **Plays them in the page** with controllers, keyboard, mouse and touch. Frames travel over WebRTC and aren't decoded or re-encoded on the server.
-- **Hands off to the separately installed Moonlight app** on a device that can't play in a page.
+- **Points to the separately installed Moonlight app** on a device that can't play in a page.
 
-Playing needs WittyCouch Host, a separate program. Without it, everything but playing still works. It connects to a PC someone else may run, and what that PC offers isn't provided or checked. No games come with it.
+The stream library, WittyCouch Host, is linked into the module: there is nothing else to install on the server. It connects to a PC someone else may run, and what that PC offers isn't provided or checked. No games come with it.
 
 How to use it is in **Help** inside WittyMediaServer: see Game PCs.
 
@@ -153,3 +153,16 @@ run, and what that PC offers isn't provided or checked by this project. No games
 third-party names here only describe what it works with, and belong to their owners. It's provided
 “as is”, with no warranty; see [LICENSE](LICENSE). Local law applies to how you use it. This isn't legal
 advice.
+
+## Building
+
+WittyCouch is a Rust module of module API 7. Its pages are two views built with esbuild.
+
+```sh
+cargo build --release -p wittycouch
+npm install && npm test        # builds web/dist and runs the page's tests
+cargo test --all-features      # the module, with a fake game PC and a fake stream
+witty check --strict && witty test
+```
+
+How each 0.9 behaviour was carried over, and what is not proven, is in [docs/RUST-PORT.md](docs/RUST-PORT.md).
