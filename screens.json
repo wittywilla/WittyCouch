@@ -190,9 +190,18 @@
           "id": "add",
           "component": "NativeView",
           "props": {
-            "view": "wittycouch.add",
-            "fallback": false
-          }
+            "view": "wittycouch.add"
+          },
+          "children": [
+            {
+              "id": "add-elsewhere",
+              "component": "Notice",
+              "props": {
+                "text": "To add a PC by its address, open Game PCs in the web or desktop app. PCs on this network are found and listed above.",
+                "tone": "info"
+              }
+            }
+          ]
         }
       ]
     },
@@ -280,11 +289,30 @@
           "component": "NativeView",
           "props": {
             "view": "wittycouch.play",
-            "fallback": false,
             "host": "$item",
             "app": "$of",
             "title": "$name"
-          }
+          },
+          "children": [
+            {
+              "id": "play-elsewhere",
+              "component": "Notice",
+              "props": {
+                "text": "This app can't play games in the page yet. Play from the web or desktop app, or end the game here.",
+                "tone": "info"
+              }
+            },
+            {
+              "id": "quit",
+              "component": "Button",
+              "props": {
+                "label": "End what's running",
+                "variant": "primary",
+                "op": "wittycouch.host.quit",
+                "item": "$item"
+              }
+            }
+          ]
         }
       ]
     }
