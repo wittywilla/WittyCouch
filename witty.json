@@ -22,7 +22,15 @@
     },
     {
       "capability": "network.listen.lan",
-      "why": "Receives the stream of video, sound and controls from your browser over UDP, on a port the owner may choose."
+      "why": "Receives the stream of video, sound and controls from your browser over UDP.",
+      "ports": [
+        {
+          "protocol": "udp",
+          "from": 46800,
+          "to": 46800,
+          "why": "One port that every stream's video, sound and controls share. Forward it on your router for players away from home."
+        }
+      ]
     },
     {
       "capability": "data",

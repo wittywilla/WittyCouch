@@ -242,8 +242,22 @@ fn stun_is_spoken_exactly() {
 #[test]
 fn media_candidates_follow_the_plan() {
     use crate::relay::{MediaPlan, net::media_port};
-    assert_eq!(media_port(0), 0);
-    assert_eq!(media_port(40000), 40000);
+    use witty::host::{
+        Grant, Grants, PortRange, PortRangeProtocol,
+        PortRangeProtocol::{Tcp, Udp},
+    };
+    let grant = |capability: &str, granted: bool, ports: &[(PortRangeProtocol, i64, i64)]| Grant {
+        capability: capability.into(),
+        granted,
+        ports: ports.iter().map(|&(protocol, from, to)| PortRange { protocol, from, to }).collect(),
+        ..Grant::default()
+    };
+    let lan = "network.listen.lan";
+    assert_eq!(media_port(&Grants::default()), 0, "no grant: any free port");
+    assert_eq!(media_port(&Grants { grants: vec![grant(lan, true, &[(Tcp, 5000, 5000), (Udp, 40000, 40003)])] }), 40000);
+    assert_eq!(media_port(&Grants { grants: vec![grant(lan, false, &[(Udp, 40000, 40000)])] }), 0, "refused");
+    assert_eq!(media_port(&Grants { grants: vec![grant("network", true, &[(Udp, 40000, 40000)])] }), 0, "not the stream's grant");
+    assert_eq!(media_port(&Grants { grants: vec![grant(lan, true, &[(Udp, 70000, 70001), (Udp, 41000, 41000)])] }), 41000);
     let plan = MediaPlan { port: 0, public_ip: "203.0.113.9".parse().ok(), stun: Vec::new(), loopback: true };
     let c = crate::relay::net::candidates(&plan, 4000, &[]);
     assert!(c.iter().any(|(a, b)| a.to_string() == "203.0.113.9:4000" && b.is_none()), "{c:?}");

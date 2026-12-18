@@ -48,14 +48,6 @@
       "minimum": 1,
       "maximum": 16
     },
-    "udpPort": {
-      "type": "integer",
-      "title": "UDP port",
-      "description": "0: any free port. Choose one to forward on your router, or to publish from a container.",
-      "default": 0,
-      "minimum": 0,
-      "maximum": 65535
-    },
     "publicIp": {
       "type": "string",
       "title": "This server's public address",

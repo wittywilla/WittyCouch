@@ -93,7 +93,7 @@ impl App {
     /// What viewers' sockets are told to be like, from the settings.
     pub fn media_plan(&self, set: &Settings) -> MediaPlan {
         MediaPlan {
-            port: set.udp_port,
+            port: set.media_port,
             public_ip: set.public_ip.parse::<IpAddr>().ok(),
             stun: set.stun_servers(),
             loopback: self.tuning.loopback_media,

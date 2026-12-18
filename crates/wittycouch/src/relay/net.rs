@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The UDP side of a viewer: the socket the browser's media and ICE checks use, and, when an
-//! administrator fixed one port (the `udpPort` setting) for routers and containers, one socket shared
-//! by every stream, which sends each datagram to the stream it belongs to.
+//! The UDP side of a viewer: the socket the browser's media and ICE checks use. The sandbox lets the
+//! module bind only the UDP port it was granted, so one socket on it is shared by every stream and
+//! sends each datagram to the stream it belongs to.
 
 use super::stun;
 use std::{
@@ -18,16 +18,23 @@ use tokio::{
     sync::{mpsc, oneshot},
     task::AbortHandle,
 };
+use witty::host::{Grants, PortRangeProtocol};
 
 /// A datagram from a browser.
 pub type Datagram = (SocketAddr, Vec<u8>);
 
-/// The one place that picks the UDP port the stream's media uses: today the `udpPort` setting (0
-/// is any free port). When the SDK's `network.listen.lan` grants UDP port ranges (`network.ports`,
-/// read from `grants.ports`, branch sdk/sockets), the choice moves here and the setting only picks
-/// among what was granted.
-pub fn media_port(setting: u16) -> u16 {
-    setting
+/// The one place that picks the UDP port the stream's media uses: the first UDP port the host granted
+/// for `network.listen.lan` (an administrator may have moved the range). 0 means any free port, which
+/// is what a module has when it runs with no sandbox and no grant, as in tests.
+pub fn media_port(grants: &Grants) -> u16 {
+    grants
+        .grants
+        .iter()
+        .filter(|g| g.granted && g.capability == "network.listen.lan")
+        .flat_map(|g| &g.ports)
+        .find(|r| r.protocol == PortRangeProtocol::Udp && r.from > 1024 && r.from <= r.to && r.to <= 65535)
+        .and_then(|r| u16::try_from(r.from).ok())
+        .unwrap_or(0)
 }
 
 /// What a viewer's sockets are to be like.
@@ -218,7 +225,7 @@ pub struct Transports {
 impl Transports {
     /// Opens a socket for a viewer, whose datagrams come to `tx`.
     pub async fn open(&self, plan: &MediaPlan, tx: mpsc::Sender<Datagram>) -> io::Result<Lease> {
-        let port = media_port(plan.port);
+        let port = plan.port;
         let mut srflx = Vec::new();
         if port == 0 {
             let socket = Arc::new(UdpSocket::bind(("0.0.0.0", 0)).await?);

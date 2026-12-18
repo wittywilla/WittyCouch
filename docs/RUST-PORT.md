@@ -17,7 +17,7 @@ The control client is `crates/wittycouch-gamestream` (see RUST-PORT-GAMESTREAM.m
 | CouchHost as a library, not a child program | One process, no pipe protocol to keep, no second install, no per-session process start. The 0.9 start-values-on-one-line and check-program tests have nothing left to test. |
 | `str0m` | Pure Rust, sans-IO (the module owns the sockets and the clock), small, and rust-crypto needs no C. A page's offer is answered with H.264 and Opus only. |
 | JSON file store | Low-end hardware is a major priority. Reads are in memory; writes are rare. |
-| UDP port interim | The module declares `network.listen.lan` and opens its socket itself, from the `udpPort` setting (0: any free port). The choice is behind one function, `relay::net::media_port`. When the SDK's sockets branch (`sdk/sockets`, `network.ports` / `grants.ports`) lands, that function becomes a request for a granted port and nothing else moves. |
+| UDP port | `witty.json` asks `network.listen.lan` for one UDP port (46800), with a reason. `settings_of` reads the port the host really granted (an administrator may have moved it) from `GET /v1/grants`, through `relay::net::media_port`, the one place that picks it. With no grant (tests, no sandbox) the port is any free one. There is no `udpPort` setting. |
 | Candidates | Every private IPv4 interface address, the `publicIp` setting if set (added as well as, not instead of, the interface addresses), and a STUN-learned address for each `stun` server. A fixed port is shared by every stream through one socket that tells streams apart by the ICE user name. |
 | One stream a person; `maxStreams` in all | As 0.9: a new start ends the old one only once it is allowed to go ahead. Streams end on stop, on `user.deleted`, when the PC ends them, and after 60 s with no viewer. |
 | Errors | The 0.9 wording and codes, as RFC 9457 problems that also carry `error` (what the 0.9 page read), `Retry-After` on 429. |
@@ -45,7 +45,7 @@ Status: **done** = carried over and tested; **partial** = carried over but somet
 | COU-018 pairing security | gamestream crate | its tests | done there |
 | COU-019 rate limit | `app.rs` | `attempts_are_limited_per_person` | done |
 | COU-020..024 settings | `settings.rs`, `settings.json` | `settings_have_their_defaults_and_ranges`, `who_may_use_it`, `address_rules`, `as_many_streams...`, web `settings` test | done |
-| COU-025 udpPort | `relay/net.rs` | `media_candidates_follow_the_plan` | partial: the module opens the port itself (see decisions); binding a given port twice or behind a firewall is not tested |
+| COU-025 UDP port | `relay/net.rs` | `media_candidates_follow_the_plan` (picks the granted port) | done: the port is the SDK's grant, not a setting; the sandbox itself is the SDK's to test |
 | COU-026 publicIp, COU-027 stun | `relay/net.rs`, `relay/stun.rs` | `media_candidates_follow_the_plan`, `stun_is_spoken_exactly` | partial: STUN answers are parsed from fixed bytes; no real STUN server was asked |
 | COU-028 packet size | `streams.rs` | `streams_through_the_library`, `only_a_pc_on_the_internet_is_remote` | done (1392 local; 1024 for a PC on the internet) |
 | COU-029..031 play settings | `src/prefs.ts`, `src/Player.tsx` | web `prefs.test.mjs` | done; remembered with the page's own storage, which a sandboxed view may not have (then the screen's defaults are used every time): **partial** |
@@ -80,6 +80,5 @@ Nothing in the module is platform specific. `if-addrs` lists interface addresses
 ## What the SDK lacks for this
 
 - A view cannot tell the module which app is asking; the screens pick wording by `when.platform`.
-- Granted UDP ports (`sdk/sockets`): until then `network.listen.lan` plus the module's own bind.
 - A sandboxed view has no web storage; a per-person setting a view can write would hold the play choices.
 - A form control for an address in screens (the view `add` does it instead).

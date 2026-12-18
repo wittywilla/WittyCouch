@@ -44,8 +44,9 @@ pub struct Settings {
     pub custom_ports: bool,
     /// Streams at once, 1 to 16.
     pub max_streams: usize,
-    /// The one UDP port the stream's media uses; 0 is any free port.
-    pub udp_port: u16,
+    /// The UDP port the host granted for the stream's media (not a setting: `settings_of` fills it);
+    /// 0 is any free port.
+    pub media_port: u16,
     /// The address remote players are told this server has.
     pub public_ip: String,
     /// STUN servers for remote players, separated by commas or spaces.
@@ -60,7 +61,7 @@ impl Default for Settings {
             internet: true,
             custom_ports: false,
             max_streams: 2,
-            udp_port: 0,
+            media_port: 0,
             public_ip: String::new(),
             stun: String::new(),
         }
@@ -97,15 +98,13 @@ impl Settings {
             _ => Access::Adults,
         };
         let max = num(values, "maxStreams", 2);
-        // Ports at or below 1024 are never used: 0 stands for any free port.
-        let port = num(values, "udpPort", 0);
         Self {
             access,
             private: on(values, "private", true),
             internet: on(values, "internet", true),
             custom_ports: on(values, "customPorts", false),
             max_streams: if max < 1 { 2 } else { usize::try_from(max.min(16)).unwrap_or(2) },
-            udp_port: if port > 1024 { u16::try_from(port).unwrap_or(0) } else { 0 },
+            media_port: 0,
             public_ip: values.get("publicIp").and_then(text).unwrap_or_default().trim().to_owned(),
             stun: values.get("stun").and_then(text).unwrap_or_default().trim().to_owned(),
         }
