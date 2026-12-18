@@ -49,7 +49,8 @@ pub async fn run(cx: Cx, name: &'static str, q: CommandRequest) -> Result<Comman
     let item = q.item.clone().unwrap_or_default();
     match name {
         "host.add" => {
-            let address = if item.is_empty() { q.params.get("address").and_then(Value::as_str).unwrap_or_default().to_owned() } else { item };
+            let address =
+                if item.is_empty() { q.params.get("address").and_then(Value::as_str).unwrap_or_default().to_owned() } else { item };
             let name = q.params.get("name").and_then(Value::as_str).unwrap_or_default();
             match a.add(&who, &set, &address, name).await {
                 Ok(_) => Ok(refresh()),
