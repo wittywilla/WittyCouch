@@ -92,7 +92,7 @@ test('the commands screens.json runs call routes api.json has, with the placehol
     assert.ok(c.op.startsWith('wittycouch.'))
     for (const p of r.path.matchAll(/\{(\w+)\}/g)) assert.equal(p[1], 'id', `${c.op}: the page gives the PC as id`)
   }
-  assert.deepEqual(screens.commands.map((c) => c.call).sort(), ['couchAddHost', 'couchPair', 'couchPairCancel', 'couchQuit', 'couchRemoveHost', 'couchWake'])
+  assert.deepEqual(screens.commands.map((c) => c.call).sort(), ['couchAddHost', 'couchAppsRefresh', 'couchPair', 'couchPairCancel', 'couchQuit', 'couchRemoveHost', 'couchWake'])
 })
 
 test('the screens name views and pages that exist, and the play page is the fullscreen one', () => {
