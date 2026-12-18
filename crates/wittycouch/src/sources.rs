@@ -40,19 +40,19 @@ pub const PAGE_HOST: &str = "wittycouch-host";
 pub const PAGE_PLAY: &str = "wittycouch-play";
 
 /// The commands, as screens.json names them.
-pub const CMD_ADD: &str = "wittycouch.host.add";
+pub const CMD_ADD: &str = "wittycouch:host.add";
 /// Wake a PC.
-pub const CMD_WAKE: &str = "wittycouch.host.wake";
+pub const CMD_WAKE: &str = "wittycouch:host.wake";
 /// End what's running on a PC.
-pub const CMD_QUIT: &str = "wittycouch.host.quit";
+pub const CMD_QUIT: &str = "wittycouch:host.quit";
 /// Start pairing.
-pub const CMD_PAIR: &str = "wittycouch.host.pair";
+pub const CMD_PAIR: &str = "wittycouch:host.pair";
 /// Stop pairing.
-pub const CMD_PAIR_CANCEL: &str = "wittycouch.host.pairCancel";
+pub const CMD_PAIR_CANCEL: &str = "wittycouch:host.pairCancel";
 /// Read what a PC offers again.
-pub const CMD_APPS_REFRESH: &str = "wittycouch.apps.refresh";
+pub const CMD_APPS_REFRESH: &str = "wittycouch:apps.refresh";
 /// Remove a PC.
-pub const CMD_REMOVE: &str = "wittycouch.host.remove";
+pub const CMD_REMOVE: &str = "wittycouch:host.remove";
 
 /// What a PC's page says about waking it.
 #[derive(Debug, PartialEq, Eq)]

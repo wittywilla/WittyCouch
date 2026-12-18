@@ -104,46 +104,38 @@
   ],
   "commands": [
     {
-      "op": "wittycouch.host.add",
+      "op": "wittycouch:host.add",
       "label": "Add this PC",
-      "call": "couchAddHost",
-      "description": "Game PCs: adds a PC to the person's own list (item: its address, as the network found it). It has to answer as a game-stream server.",
-      "body": "{\"address\":\"{item}\"}"
+      "description": "Game PCs: adds a PC to the person's own list (item: its address, as the network found it). It has to answer as a game-stream server."
     },
     {
-      "op": "wittycouch.host.wake",
+      "op": "wittycouch:host.wake",
       "label": "Wake it up",
-      "call": "couchWake",
       "description": "Game PCs: sends a wake-up signal to one of the person's PCs (item: its ID)."
     },
     {
-      "op": "wittycouch.host.quit",
+      "op": "wittycouch:host.quit",
       "label": "End what's running",
-      "call": "couchQuit",
       "description": "Game PCs: ends the game running on one of the person's PCs (item: its ID)."
     },
     {
-      "op": "wittycouch.host.pair",
+      "op": "wittycouch:host.pair",
       "label": "Pair this PC",
-      "call": "couchPair",
       "description": "Game PCs: starts pairing one of the person's PCs (item: its ID). The PC's page shows the PIN to type in."
     },
     {
-      "op": "wittycouch.host.pairCancel",
+      "op": "wittycouch:host.pairCancel",
       "label": "Stop pairing",
-      "call": "couchPairCancel",
       "description": "Game PCs: stops waiting for a PIN (item: the PC's ID)."
     },
     {
-      "op": "wittycouch.host.remove",
+      "op": "wittycouch:host.remove",
       "label": "Remove",
-      "call": "couchRemoveHost",
       "description": "Game PCs: takes a PC off the person's list (item: its ID). The PC keeps this server on its own list until someone removes it there."
     },
     {
-      "op": "wittycouch.apps.refresh",
+      "op": "wittycouch:apps.refresh",
       "label": "Read the list again",
-      "call": "couchAppsRefresh",
       "description": "Game PCs: asks one of the person's PCs for its games and their pictures again (item: its ID)."
     }
   ],
@@ -393,7 +385,7 @@
               "props": {
                 "label": "End what's running",
                 "variant": "primary",
-                "op": "wittycouch.host.quit",
+                "op": "wittycouch:host.quit",
                 "item": "$item"
               }
             }

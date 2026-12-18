@@ -7,6 +7,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ### Changed
 
+- **On WittyModule `sdk/witty-0.10` 3c0665c (SDUI phase 1).** The page commands are `wittycouch:<name>` (`wittycouch:host.add`) and every one is a `uiCommand` that answers 200 with an SDUI Answer: `refresh` where it used to say nothing, and an address that can't be used in `errors` so the form stays open. The server's module routes are at `/api/v2/modules/wittycouch/…`.
 - **The stream's UDP port is granted, not a setting.** WittyCouch asks for one UDP port in its manifest (46800), the server gives it (an administrator may move it) and every stream shares it. The `udpPort` setting is gone.
 - **No UDP grant means no playing in the page.** With no UDP port granted, no socket is bound, the games' rows keep only the other ways to play, and starting one in the page is refused with a reason (`udp-not-granted`) instead of binding any free port.
 
@@ -44,7 +45,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ## 0.4.0
 
-- **Module API 5 (0.4.0):** WittyCouch owns the whole Game PCs feature, and the server has none of it. Its routes are its own, at `/api/modules/wittycouch/…` (`/status`, `/find`, `/hosts`, `/hosts/{id}` and its `pair`, `apps`, `wake`, `quit`, `/sessions/{sid}`), checked again in its service. Each person's PCs are in its own database, starting empty: nothing is brought over from a server's. Who may use it and where it may connect are its own settings (`access`, `private`, `internet`, `customPorts`, `maxStreams`, `udpPort`, `publicIp`, `stun`). The server says where WittyCouch Host is, and an account that goes takes its PCs, key and pictures with it.
+- **Module API 5 (0.4.0):** WittyCouch owns the whole Game PCs feature, and the server has none of it. Its routes are its own, at `/api/v2/modules/wittycouch/…` (`/status`, `/find`, `/hosts`, `/hosts/{id}` and its `pair`, `apps`, `wake`, `quit`, `/sessions/{sid}`), checked again in its service. Each person's PCs are in its own database, starting empty: nothing is brought over from a server's. Who may use it and where it may connect are its own settings (`access`, `private`, `internet`, `customPorts`, `maxStreams`, `udpPort`, `publicIp`, `stun`). The server says where WittyCouch Host is, and an account that goes takes its PCs, key and pictures with it.
 - Game PCs, one PC's page, the player and Settings, Game PCs are its web part's, and every app draws its SDUI pages (`wittycouch`, `wittycouch-host`): a person's PCs, those found on the network to add with a press, waking, pairing with the PIN shown, ending what's running, removing, and each PC's games. On a TV a game is played in Moonlight.
 - The server no longer calls it by facade: `rpc` and `facade.json` are gone. `relay` can run the host program with a launcher's arguments before its own (`Options.Args`, `StartHostWith`, `CheckProgramWith`).
 - Built on WittyModule 0.5.4 and module API 5, with its web builder (its workflows use WittyModule 0.5.4); the module's own copy of `build-bundle.mjs` is gone.

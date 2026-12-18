@@ -29,7 +29,7 @@ The stream library, WittyCouch Host, is linked into the module: there is nothing
 
 How to use it is in **Help** inside WittyMediaServer: see Game PCs.
 
-It owns the whole feature (module API 6): its routes at `/api/modules/wittycouch/…`, each person's PCs in its own database, their keys and the PCs' pictures in its own folder, its settings, the Game PCs screens in the web app, and SDUI pages (`wittycouch`, `wittycouch-host`) that every other app draws, the Apple TV and Android TV apps among them.
+It owns the whole feature (module API 6): its routes at `/api/v2/modules/wittycouch/…`, each person's PCs in its own database, their keys and the PCs' pictures in its own folder, its settings, the Game PCs screens in the web app, and SDUI pages (`wittycouch`, `wittycouch-host`) that every other app draws, the Apple TV and Android TV apps among them.
 
 ## How to get it
 

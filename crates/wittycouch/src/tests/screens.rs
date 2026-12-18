@@ -33,7 +33,7 @@ fn the_screens_name_the_sources_the_module_answers() {
 }
 
 #[test]
-fn every_command_calls_a_route_the_routes_document_has() {
+fn every_command_is_a_ui_command_the_module_registers() {
     let ui = file("screens.json");
     let api = file("api.json");
     let mut ops = BTreeSet::new();
@@ -54,9 +54,14 @@ fn every_command_calls_a_route_the_routes_document_has() {
     .map(str::to_owned)
     .into();
     assert_eq!(names(&ui["commands"], "op"), want);
+    // No command calls a route: each is a uiCommand with a handler under its name, and no op is a route's.
     for c in ui["commands"].as_array().unwrap() {
-        assert!(ops.contains(c["call"].as_str().unwrap()), "{c}");
+        assert!(c.get("call").is_none() && c.get("path").is_none() && c.get("method").is_none(), "{c}");
+        let name = c["op"].as_str().unwrap().strip_prefix("wittycouch:").expect("the module's prefix");
+        assert!(crate::commands::NAMES.contains(&name), "{name}");
+        assert!(!ops.contains(c["op"].as_str().unwrap()), "{c}");
     }
+    assert_eq!(ui["commands"].as_array().unwrap().len(), crate::commands::NAMES.len());
     // The routes of the router are the paths of the document.
     let mut paths: BTreeSet<&str> = api["paths"].as_object().unwrap().keys().map(String::as_str).collect();
     for p in [
@@ -179,4 +184,11 @@ fn each_platform_is_told_where_to_get_its_client_app() {
         assert!(covered.contains(p) || sources::install_rows(p).is_empty(), "{p}");
     }
     assert!(sources::install_rows("visionos").is_empty() && sources::install_rows("").is_empty());
+}
+
+#[test]
+fn a_command_answers_with_an_answer_never_nothing() {
+    use crate::commands::{errors, refresh};
+    assert_eq!(serde_json::to_value(refresh()).unwrap(), json!({"refresh": true}));
+    assert_eq!(serde_json::to_value(errors("address", "Nothing answered")).unwrap(), json!({"errors": {"address": "Nothing answered"}}));
 }

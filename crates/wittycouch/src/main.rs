@@ -25,6 +25,7 @@
 
 mod app;
 mod apps;
+mod commands;
 mod fail;
 mod hosts;
 mod routes;
@@ -41,7 +42,8 @@ use wittycouch::{play, relay};
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> std::process::ExitCode {
     let src = |name: &'static str| move |cx, req| routes::source(cx, name, req);
-    witty::Module::new()
+    let cmd = |name: &'static str| move |cx, req| commands::run(cx, name, req);
+    let m = witty::Module::new()
         .routes(routes::router())
         .busy(routes::busy)
         .source(sources::HOSTS, src(sources::HOSTS))
@@ -49,7 +51,6 @@ async fn main() -> std::process::ExitCode {
         .source(sources::HOST, src(sources::HOST))
         .source(sources::APPS, src(sources::APPS))
         .event(witty::events::USER_DELETED, routes::user_deleted)
-        .uninstall(routes::uninstall)
-        .run()
-        .await
+        .uninstall(routes::uninstall);
+    commands::NAMES.into_iter().fold(m, |m, name| m.command(name, cmd(name))).run().await
 }
