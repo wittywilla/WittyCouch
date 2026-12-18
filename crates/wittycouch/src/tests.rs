@@ -223,7 +223,10 @@ fn settings_have_their_defaults_and_ranges() {
     use serde_json::json;
     let d = Settings::from_values(&Default::default());
     assert_eq!(d, Settings::default());
-    assert_eq!((d.access, d.private, d.internet, d.custom_ports, d.max_streams, d.media_port), (Access::Adults, true, true, false, 2, None));
+    assert_eq!(
+        (d.access, d.private, d.internet, d.custom_ports, d.max_streams, d.media_port),
+        (Access::Adults, true, true, false, 2, None)
+    );
     let v = |k: &str, v: serde_json::Value| Settings::from_values(&[(k.to_owned(), v)].into_iter().collect());
     assert_eq!(v("access", json!("everyone")).access, Access::Everyone);
     assert_eq!(v("access", json!("nobody")).access, Access::Adults);

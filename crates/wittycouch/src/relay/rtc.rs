@@ -83,11 +83,9 @@ pub async fn start(
 ) -> Result<Viewer, Refusal> {
     let offer = SdpOffer::from_sdp_string(offer).map_err(|_| "that offer couldn't be read".to_owned())?;
     let (dtx, drx) = mpsc::channel::<Datagram>(512);
-    let lease = transports.open(plan, dtx).await.map_err(|e| {
-        match plan.port {
-            Some(p) if p > 0 => format!("UDP port {p} can't be opened: {e}"),
-            _ => format!("a UDP port can't be opened: {e}"),
-        }
+    let lease = transports.open(plan, dtx).await.map_err(|e| match plan.port {
+        Some(p) if p > 0 => format!("UDP port {p} can't be opened: {e}"),
+        _ => format!("a UDP port can't be opened: {e}"),
     })?;
     let mut rtc = RtcConfig::new().clear_codecs().enable_h264(true).enable_opus(true, false).build(Instant::now());
     let proto = if plan.udp() { "udp" } else { "tcp" };
