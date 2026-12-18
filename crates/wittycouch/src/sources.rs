@@ -88,11 +88,7 @@ pub fn install_rows(os: &str) -> Vec<Row> {
             "Android TV and Google TV have it too: search the TV's Play Store for Moonlight.",
         ),
         "firetv" => ("Moonlight for Fire TV", "https://www.amazon.com/gp/product/B00JK4MFN2", "Free, GPL-3.0."),
-        "ios" => (
-            "Moonlight for iPhone and iPad",
-            "https://apps.apple.com/us/app/moonlight-game-streaming/id1000551566",
-            "Free, GPL-3.0.",
-        ),
+        "ios" => ("Moonlight for iPhone and iPad", "https://apps.apple.com/us/app/moonlight-game-streaming/id1000551566", "Free, GPL-3.0."),
         "tvos" => (
             "Moonlight for Apple TV",
             "https://apps.apple.com/us/app/moonlight-game-streaming/id1000551566",
@@ -245,12 +241,7 @@ impl App {
         let woke = self.st().wakes.get(&h.id).map(Instant::elapsed);
         match wake_step(v.can_wake, &v.state, woke, self.tuning.wake_late) {
             Wake::Offer(title) => {
-                let mut r = view(
-                    "wake",
-                    title,
-                    "Sends a wake-up signal. A PC usually takes under a minute, if Wake-on-LAN is on.",
-                    "plug",
-                );
+                let mut r = view("wake", title, "Sends a wake-up signal. A PC usually takes under a minute, if Wake-on-LAN is on.", "plug");
                 command(&mut r, CMD_WAKE, &id, "");
                 rows.push(r);
             }

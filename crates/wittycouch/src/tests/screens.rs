@@ -42,10 +42,17 @@ fn every_command_calls_a_route_the_routes_document_has() {
             ops.insert(op["operationId"].as_str().unwrap().to_owned());
         }
     }
-    let want: BTreeSet<String> =
-        [sources::CMD_ADD, sources::CMD_WAKE, sources::CMD_QUIT, sources::CMD_PAIR, sources::CMD_PAIR_CANCEL, sources::CMD_REMOVE, sources::CMD_APPS_REFRESH]
-            .map(str::to_owned)
-            .into();
+    let want: BTreeSet<String> = [
+        sources::CMD_ADD,
+        sources::CMD_WAKE,
+        sources::CMD_QUIT,
+        sources::CMD_PAIR,
+        sources::CMD_PAIR_CANCEL,
+        sources::CMD_REMOVE,
+        sources::CMD_APPS_REFRESH,
+    ]
+    .map(str::to_owned)
+    .into();
     assert_eq!(names(&ui["commands"], "op"), want);
     for c in ui["commands"].as_array().unwrap() {
         assert!(ops.contains(c["call"].as_str().unwrap()), "{c}");
