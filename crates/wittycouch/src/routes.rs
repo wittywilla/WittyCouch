@@ -215,7 +215,7 @@ async fn play(cx: Cx, Path((id, app)): Path<(String, String)>, body: Bytes) -> R
     let (a, who, set) = gate(&cx).await?;
     a.user(&who, &set)?;
     a.host_for(&who, &id)?;
-    let q: PlayRequest = parse(&body, MAX_PLAY_BODY)?;
+    let q: PlayRequest = parse::<PlayRequest>(&body, MAX_PLAY_BODY)?.for_device(cx.device());
     Ok(reply(200, &a.play(&who, &set, &id, &app, q).await?))
 }
 

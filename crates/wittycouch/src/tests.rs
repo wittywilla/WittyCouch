@@ -652,3 +652,29 @@ fn play_requests_are_kept_to_their_ranges() {
     let c = P { width: -5, height: -5, fps: -5, bitrate: -5 }.clean();
     assert_eq!((c.width, c.height, c.fps, c.bitrate), (640, 360, 24, 1000));
 }
+
+#[test]
+fn a_device_gets_its_own_play_defaults_until_the_person_chooses() {
+    use crate::play::{PlayRequest as P, bitrate_for};
+    use witty::module::{Device, DeviceKind::*, DevicePlatform::*};
+    let at = |kind, platform| Some(Device { kind, platform });
+    let plan = |r: P, d: Option<&Device>| {
+        let c = r.for_device(d).clean();
+        (c.width, c.height, c.fps, c.bitrate)
+    };
+    let tv = at(Tv, Tvos);
+    let box_ = at(Tv, Androidtv);
+    let phone = at(Phone, Ios);
+    let tablet = at(Tablet, Android);
+    assert_eq!(plan(P::default(), tv.as_ref()), (1920, 1080, 60, 20_000), "a TV");
+    assert_eq!(plan(P::default(), box_.as_ref()), (1920, 1080, 60, 20_000), "a TV box");
+    assert_eq!(plan(P::default(), phone.as_ref()), (1280, 720, 60, 10_000), "a phone");
+    assert_eq!(plan(P::default(), tablet.as_ref()), (1920, 1080, 60, 20_000), "a tablet");
+    assert_eq!(plan(P::default(), None), (1920, 1080, 60, 20_000), "no device: the general default");
+    // What the person chose is kept, and the bitrate follows it.
+    let chosen = P { width: 2560, height: 1440, fps: 120, bitrate: 0 };
+    assert_eq!(plan(chosen, phone.as_ref()), (2560, 1440, 120, 60_000));
+    assert_eq!(plan(P { bitrate: 5000, ..P::default() }, phone.as_ref()), (1280, 720, 60, 5000));
+    assert_eq!(plan(P { fps: 30, ..P::default() }, tv.as_ref()), (1920, 1080, 30, 14_000));
+    assert_eq!((bitrate_for(2160, 60), bitrate_for(720, 30), bitrate_for(1080, 90)), (80_000, 7000, 30_000));
+}

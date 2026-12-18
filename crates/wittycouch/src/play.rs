@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::net::{IpAddr, SocketAddr};
+use witty::module::{Device, DeviceKind};
 use wittycouch_gamestream::{Error, Policy};
 
 /// What a device wants. A person's request ends up deciding what an encoder on someone's PC does,
@@ -41,6 +42,47 @@ impl PlayRequest {
             fps: u32::try_from(clamp(self.fps, 24, 120, 60)).unwrap_or(60),
             bitrate: u32::try_from(clamp(self.bitrate, 1000, 150_000, 20_000)).unwrap_or(20_000),
         }
+    }
+}
+
+/// The bitrate in kbps that suits a picture of this height at this rate: 10, 20, 40 or 80 Mbps for
+/// 720, 1080, 1440 or 2160 lines at 60 frames a second, less below 60 and more above.
+pub fn bitrate_for(height: i64, fps: i64) -> i64 {
+    let base = match height {
+        h if h >= 2160 => 80_000,
+        h if h >= 1440 => 40_000,
+        h if h >= 1080 => 20_000,
+        _ => 10_000,
+    };
+    match fps {
+        f if f > 60 => base * 3 / 2,
+        f if f < 60 => base * 7 / 10,
+        _ => base,
+    }
+}
+
+impl PlayRequest {
+    /// What the calling device would play at, for what the person left out (a 0): a phone 720p at 60
+    /// frames on less bitrate, a TV and every other device the general 1080p at 60, and a call with
+    /// no app behind it (none) the same general default.
+    /// What the person chose is kept. The bitrate follows the size and rate that were settled.
+    #[must_use]
+    pub fn for_device(mut self, device: Option<&Device>) -> PlayRequest {
+        let (width, height) = match device {
+            Some(Device { kind: DeviceKind::Phone, .. }) => (1280, 720),
+            // A TV, any other device, or none.
+            _ => (1920, 1080),
+        };
+        if self.width == 0 && self.height == 0 {
+            (self.width, self.height) = (width, height);
+        }
+        if self.fps == 0 {
+            self.fps = 60;
+        }
+        if self.bitrate == 0 {
+            self.bitrate = bitrate_for(if self.height == 0 { 1080 } else { self.height }, self.fps);
+        }
+        self
     }
 }
 
