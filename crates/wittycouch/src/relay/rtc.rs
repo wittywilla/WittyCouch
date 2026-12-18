@@ -84,13 +84,17 @@ pub async fn start(
     let offer = SdpOffer::from_sdp_string(offer).map_err(|_| "that offer couldn't be read".to_owned())?;
     let (dtx, drx) = mpsc::channel::<Datagram>(512);
     let lease = transports.open(plan, dtx).await.map_err(|e| {
-        if plan.port > 0 { format!("UDP port {} can't be opened: {e}", plan.port) } else { format!("a UDP port can't be opened: {e}") }
+        match plan.port {
+            Some(p) if p > 0 => format!("UDP port {p} can't be opened: {e}"),
+            _ => format!("a UDP port can't be opened: {e}"),
+        }
     })?;
     let mut rtc = RtcConfig::new().clear_codecs().enable_h264(true).enable_opus(true, false).build(Instant::now());
+    let proto = if plan.udp() { "udp" } else { "tcp" };
     for (addr, base) in candidates(plan, lease.port, &lease.srflx) {
         let c = match base {
-            None => Candidate::host(addr, "udp"),
-            Some(base) => Candidate::server_reflexive(addr, base, "udp"),
+            None => Candidate::host(addr, proto),
+            Some(base) => Candidate::server_reflexive(addr, base, proto),
         };
         if let Ok(c) = c {
             rtc.add_local_candidate(c);
@@ -140,7 +144,9 @@ async fn run(
             match rtc.poll_output() {
                 Ok(Output::Timeout(at)) => break at,
                 Ok(Output::Transmit(x)) => {
-                    let _ = lease.socket.send_to(&x.contents, x.destination).await;
+                    if let Some(socket) = &lease.socket {
+                        let _ = socket.send_to(&x.contents, x.destination).await;
+                    }
                 }
                 Ok(Output::Event(e)) => match event(&mut rtc, &mut t, &*hooks, hello.as_deref(), e) {
                     Step::Go => {}
@@ -178,7 +184,9 @@ async fn run(
     rtc.disconnect();
     // One last poll puts the goodbye on the wire before the socket is let go.
     while let Ok(Output::Transmit(x)) = rtc.poll_output() {
-        let _ = lease.socket.send_to(&x.contents, x.destination).await;
+        if let Some(socket) = &lease.socket {
+            let _ = socket.send_to(&x.contents, x.destination).await;
+        }
     }
 }
 

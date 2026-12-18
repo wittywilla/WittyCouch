@@ -18,30 +18,17 @@ use tokio::{
     sync::{mpsc, oneshot},
     task::AbortHandle,
 };
-use witty::host::{Grants, PortRangeProtocol};
 
 /// A datagram from a browser.
 pub type Datagram = (SocketAddr, Vec<u8>);
 
-/// The one place that picks the UDP port the stream's media uses: the first UDP port the host granted
-/// for `network.listen.lan` (an administrator may have moved the range). 0 means any free port, which
-/// is what a module has when it runs with no sandbox and no grant, as in tests.
-pub fn media_port(grants: &Grants) -> u16 {
-    grants
-        .grants
-        .iter()
-        .filter(|g| g.granted && g.capability == "network.listen.lan")
-        .flat_map(|g| &g.ports)
-        .find(|r| r.protocol == PortRangeProtocol::Udp && r.from > 1024 && r.from <= r.to && r.to <= 65535)
-        .and_then(|r| u16::try_from(r.from).ok())
-        .unwrap_or(0)
-}
-
 /// What a viewer's sockets are to be like.
 #[derive(Debug, Clone, Default)]
 pub struct MediaPlan {
-    /// The UDP port, 0 for any free one.
-    pub port: u16,
+    /// The UDP port the host granted (`Grants::port("network.listen.lan", Udp)`), or `None` when UDP
+    /// isn't allowed: no UDP socket is bound and only TCP candidates are offered. `Some(0)` is any
+    /// free port, which only a test asks for.
+    pub port: Option<u16>,
     /// An address remote players are told this server has.
     pub public_ip: Option<IpAddr>,
     /// STUN servers for the address seen from outside.
@@ -50,7 +37,19 @@ pub struct MediaPlan {
     pub loopback: bool,
 }
 
+/// The port a TCP-only candidate carries: with nothing listening, the discard port an active TCP
+/// candidate has by convention.
+pub const TCP_ONLY_PORT: u16 = 9;
+
+impl MediaPlan {
+    /// Whether media may use UDP at all.
+    pub fn udp(&self) -> bool {
+        self.port.is_some()
+    }
+}
+
 /// Every address a browser may try, with the port: this machine's, the public one and what STUN said.
+/// With no UDP port in the plan they are TCP candidates (see [`MediaPlan::udp`]).
 pub fn candidates(plan: &MediaPlan, port: u16, srflx: &[SocketAddr]) -> Vec<(SocketAddr, Option<SocketAddr>)> {
     let mut out: Vec<(SocketAddr, Option<SocketAddr>)> = Vec::new();
     let seen = |a: SocketAddr, base: Option<SocketAddr>, out: &mut Vec<(SocketAddr, Option<SocketAddr>)>| {
@@ -178,15 +177,16 @@ async fn demux(socket: Arc<UdpSocket>, state: Arc<Mutex<MuxState>>) {
 }
 
 enum Owner {
+    TcpOnly,
     Own(AbortHandle),
     Shared { mux: Arc<Mux>, id: u64 },
 }
 
 /// A viewer's hold on a socket. Dropping it lets go.
 pub struct Lease {
-    /// The socket to send on.
-    pub socket: Arc<UdpSocket>,
-    /// Its port.
+    /// The socket to send on, `None` when UDP isn't allowed.
+    pub socket: Option<Arc<UdpSocket>>,
+    /// Its port ([`TCP_ONLY_PORT`] when there is no socket).
     pub port: u16,
     /// What STUN said this socket looks like from outside.
     pub srflx: Vec<SocketAddr>,
@@ -206,6 +206,7 @@ impl Lease {
 impl Drop for Lease {
     fn drop(&mut self) {
         match &self.owner {
+            Owner::TcpOnly => {}
             Owner::Own(t) => t.abort(),
             Owner::Shared { mux, id } => {
                 let mut s = mux.state();
@@ -225,7 +226,9 @@ pub struct Transports {
 impl Transports {
     /// Opens a socket for a viewer, whose datagrams come to `tx`.
     pub async fn open(&self, plan: &MediaPlan, tx: mpsc::Sender<Datagram>) -> io::Result<Lease> {
-        let port = plan.port;
+        let Some(port) = plan.port else {
+            return Ok(Lease { socket: None, port: TCP_ONLY_PORT, srflx: Vec::new(), owner: Owner::TcpOnly, tx });
+        };
         let mut srflx = Vec::new();
         if port == 0 {
             let socket = Arc::new(UdpSocket::bind(("0.0.0.0", 0)).await?);
@@ -249,7 +252,7 @@ impl Transports {
                 }
             })
             .abort_handle();
-            return Ok(Lease { socket, port, srflx, owner: Owner::Own(task), tx });
+            return Ok(Lease { socket: Some(socket), port, srflx, owner: Owner::Own(task), tx });
         }
         let existing = self.shared.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone().filter(|m| m.port == port);
         let mux = match existing {
@@ -270,6 +273,6 @@ impl Transports {
             st.next += 1;
             st.next
         };
-        Ok(Lease { socket: mux.socket.clone(), port, srflx, owner: Owner::Shared { mux, id }, tx })
+        Ok(Lease { socket: Some(mux.socket.clone()), port, srflx, owner: Owner::Shared { mux, id }, tx })
     }
 }

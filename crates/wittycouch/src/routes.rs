@@ -19,11 +19,14 @@ use serde_json::{Value, json};
 use std::sync::{Arc, OnceLock};
 use witty::{
     Cx,
+    host::PortRangeProtocol,
     module::{Event, SourceAnswer, SourceRequest, Uninstall},
     web::{IntoResponse, Path, Query, Response, Router, StatusCode, get, header, patch, post},
 };
 
 static APP: OnceLock<Arc<App>> = OnceLock::new();
+/// The note that UDP isn't granted is made once.
+static UDP_NOTE: std::sync::Once = std::sync::Once::new();
 
 /// The module's state, made the first time something needs it.
 pub fn app() -> Res<Arc<App>> {
@@ -58,7 +61,12 @@ pub async fn settings_of(cx: &Cx) -> Settings {
         }
     };
     match cx.host().grants().await {
-        Ok(g) => set.media_port = crate::relay::net::media_port(&g),
+        Ok(g) => {
+            set.media_port = g.port("network.listen.lan", PortRangeProtocol::Udp);
+            if set.media_port.is_none() {
+                UDP_NOTE.call_once(|| eprintln!("wittycouch: streams: UDP isn't granted, so streams use TCP only."));
+            }
+        }
         Err(e) => eprintln!("wittycouch: grants: {e}"),
     }
     set

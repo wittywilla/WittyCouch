@@ -8,6 +8,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 ### Changed
 
 - **The stream's UDP port is granted, not a setting.** WittyCouch asks for one UDP port in its manifest (46800), the server gives it (an administrator may move it) and every stream shares it. The `udpPort` setting is gone.
+- **No UDP grant means TCP only.** With no UDP port granted, a stream no longer binds any free UDP port: no UDP socket is bound, only TCP candidates are offered, and the module logs once that UDP isn't granted.
 
 ### What's new
 

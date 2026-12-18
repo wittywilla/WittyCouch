@@ -19,7 +19,7 @@ fn options(host: &Arc<FakeHost>, view_limit: Duration, start_limit: Duration) ->
     Options {
         config: StreamConfig::new("127.0.0.1".to_owned(), "7.1.431.-1".to_owned(), [1; 16], [2; 16]),
         launch: fake_launcher(host),
-        plan: MediaPlan { port: 0, public_ip: None, stun: Vec::new(), loopback: true },
+        plan: MediaPlan { port: Some(0), public_ip: None, stun: Vec::new(), loopback: true },
         transports: Arc::new(Transports::default()),
         no_viewer_limit: view_limit,
         start_limit,
@@ -241,7 +241,7 @@ fn stun_is_spoken_exactly() {
 
 #[test]
 fn media_candidates_follow_the_plan() {
-    use crate::relay::{MediaPlan, net::media_port};
+    use crate::relay::MediaPlan;
     use witty::host::{
         Grant, Grants, PortRange, PortRangeProtocol,
         PortRangeProtocol::{Tcp, Udp},
@@ -253,12 +253,13 @@ fn media_candidates_follow_the_plan() {
         ..Grant::default()
     };
     let lan = "network.listen.lan";
-    assert_eq!(media_port(&Grants::default()), 0, "no grant: any free port");
-    assert_eq!(media_port(&Grants { grants: vec![grant(lan, true, &[(Tcp, 5000, 5000), (Udp, 40000, 40003)])] }), 40000);
-    assert_eq!(media_port(&Grants { grants: vec![grant(lan, false, &[(Udp, 40000, 40000)])] }), 0, "refused");
-    assert_eq!(media_port(&Grants { grants: vec![grant("network", true, &[(Udp, 40000, 40000)])] }), 0, "not the stream's grant");
-    assert_eq!(media_port(&Grants { grants: vec![grant(lan, true, &[(Udp, 70000, 70001), (Udp, 41000, 41000)])] }), 41000);
-    let plan = MediaPlan { port: 0, public_ip: "203.0.113.9".parse().ok(), stun: Vec::new(), loopback: true };
+    let port = |g: &Grants| g.port(lan, Udp);
+    assert_eq!(port(&Grants::default()), None, "no grant: no UDP");
+    assert_eq!(port(&Grants { grants: vec![grant(lan, true, &[(Tcp, 5000, 5000), (Udp, 40000, 40003)])] }), Some(40000), "the granted port");
+    assert_eq!(port(&Grants { grants: vec![grant(lan, false, &[(Udp, 40000, 40000)])] }), None, "refused");
+    assert_eq!(port(&Grants { grants: vec![grant("network", true, &[(Udp, 40000, 40000)])] }), None, "not the stream's grant");
+    assert_eq!(port(&Grants { grants: vec![grant(lan, true, &[(Tcp, 5000, 5000)])] }), None, "a TCP grant is no UDP grant");
+    let plan = MediaPlan { port: Some(0), public_ip: "203.0.113.9".parse().ok(), stun: Vec::new(), loopback: true };
     let c = crate::relay::net::candidates(&plan, 4000, &[]);
     assert!(c.iter().any(|(a, b)| a.to_string() == "203.0.113.9:4000" && b.is_none()), "{c:?}");
     assert!(c.iter().any(|(a, _)| a.ip().is_loopback()), "loopback is for tests");
@@ -300,7 +301,7 @@ async fn a_stun_server_is_asked_and_its_answer_becomes_a_candidate() {
     let seen = crate::relay::stun::reflexive(&socket, &name).await;
     assert_eq!(seen, Some(mine), "the server says where the request came from");
     // That address joins the candidates, with this machine's own as its base.
-    let plan = crate::relay::MediaPlan { port: 0, public_ip: None, stun: vec![name], loopback: true };
+    let plan = crate::relay::MediaPlan { port: Some(0), public_ip: None, stun: vec![name], loopback: true };
     let c = crate::relay::net::candidates(&plan, mine.port(), &[seen.expect("an address")]);
     assert!(c.iter().any(|(a, _)| *a == mine), "{c:?}");
     // A server that never answers gives up rather than stopping the stream.
@@ -331,4 +332,47 @@ fn the_public_address_and_stun_servers_are_the_administrators_to_set() {
         assert_eq!(file["properties"][k]["default"], "", "{k}");
         assert_eq!(file["properties"][k]["type"], "string", "{k}");
     }
+}
+
+#[tokio::test]
+async fn with_no_udp_grant_streams_use_tcp_only_and_bind_no_udp_socket() {
+    use crate::{relay::net::TCP_ONLY_PORT, settings::Settings};
+    use witty::host::{
+        Grant, Grants, PortRange,
+        PortRangeProtocol::{Tcp, Udp},
+    };
+    let lan = "network.listen.lan";
+    let granted = |ports: Vec<PortRange>| Grants { grants: vec![Grant { capability: lan.into(), granted: true, ports, ..Grant::default() }] };
+    let range = |protocol, p| PortRange { protocol, from: p, to: p };
+    let rig = super::Rig::new();
+    let plan_for = |g: &Grants| rig.app.media_plan(&Settings { media_port: g.port(lan, Udp), ..rig.set.clone() });
+    // A UDP grant is the plan's port, and a socket is bound there.
+    let udp = plan_for(&granted(vec![range(Tcp, 5000), range(Udp, 40000)]));
+    assert_eq!(udp.port, Some(40000));
+    assert!(udp.udp());
+    // No grant, the wrong capability and a TCP-only grant are all the same: TCP only.
+    let wrong = Grants { grants: vec![Grant { capability: "network".into(), granted: true, ports: vec![range(Udp, 40000)], ..Grant::default() }] };
+    for g in [Grants::default(), wrong, granted(vec![range(Tcp, 5000)])] {
+        let plan = plan_for(&g);
+        assert_eq!(plan.port, None, "{g:?}");
+        assert!(!plan.udp());
+        let (tx, _rx) = tokio::sync::mpsc::channel(1);
+        let lease = Transports::default().open(&plan, tx).await.expect("a lease");
+        assert!(lease.socket.is_none(), "no UDP socket is bound");
+        assert_eq!(lease.port, TCP_ONLY_PORT);
+        assert!(lease.srflx.is_empty(), "STUN is asked over UDP");
+    }
+    // A browser's offer is answered with TCP candidates only.
+    struct NoHooks;
+    impl crate::relay::rtc::Hooks for NoHooks {
+        fn input(&self, _: &[u8]) {}
+        fn key_frame(&self) {}
+        fn connected(&self, _: bool) {}
+    }
+    let offer = Browser::new().await.offer;
+    let hooks: Arc<dyn crate::relay::rtc::Hooks> = Arc::new(NoHooks);
+    let plan = plan_for(&Grants::default());
+    let v = crate::relay::rtc::start(&offer, &plan, &Transports::default(), hooks, None).await.expect("answered");
+    let lines: Vec<&str> = v.answer.lines().filter(|l| l.starts_with("a=candidate:")).collect();
+    assert!(!lines.is_empty() && lines.iter().all(|l| l.to_lowercase().contains(" tcp ")), "{lines:?}");
 }

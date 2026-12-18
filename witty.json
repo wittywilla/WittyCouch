@@ -60,6 +60,15 @@
       "screens.json"
     ]
   },
+  "declares": {
+    "logTopics": [
+      {
+        "id": "streams",
+        "label": "Streams",
+        "description": "How streams reach the browser: the UDP port and its absence."
+      }
+    ]
+  },
   "data": {
     "uninstall": "ask"
   },

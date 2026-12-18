@@ -148,8 +148,9 @@ impl Rig {
         let dir = tempfile::tempdir().expect("a folder");
         let host = Arc::new(FakeHost::default());
         let app = App::new(dir.path().to_path_buf(), Store::open(dir.path()).expect("a store"), fake_launcher(&host), t);
-        // Ports other than the usual one are for the fake PC, which isn't on it.
-        Rig { app, dir, set: Settings { custom_ports: true, ..Settings::default() }, host }
+        // Ports other than the usual one are for the fake PC, which isn't on it. The stream's UDP is
+        // granted explicitly, any free port (0), so tests running at once don't share one.
+        Rig { app, dir, set: Settings { custom_ports: true, media_port: Some(0), ..Settings::default() }, host }
     }
 
     pub async fn add(&self, f: &Sunshine, u: &Who) -> crate::hosts::HostView {
@@ -222,7 +223,7 @@ fn settings_have_their_defaults_and_ranges() {
     use serde_json::json;
     let d = Settings::from_values(&Default::default());
     assert_eq!(d, Settings::default());
-    assert_eq!((d.access, d.private, d.internet, d.custom_ports, d.max_streams, d.media_port), (Access::Adults, true, true, false, 2, 0));
+    assert_eq!((d.access, d.private, d.internet, d.custom_ports, d.max_streams, d.media_port), (Access::Adults, true, true, false, 2, None));
     let v = |k: &str, v: serde_json::Value| Settings::from_values(&[(k.to_owned(), v)].into_iter().collect());
     assert_eq!(v("access", json!("everyone")).access, Access::Everyone);
     assert_eq!(v("access", json!("nobody")).access, Access::Adults);
