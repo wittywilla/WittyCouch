@@ -345,12 +345,14 @@ async fn with_no_udp_grant_no_udp_socket_is_bound_and_a_granted_port_still_works
         PortRangeProtocol::{Tcp, Udp},
     };
     let lan = "network.listen.lan";
-    let granted = |ports: Vec<PortRange>| Grants { grants: vec![Grant { capability: lan.into(), granted: true, ports, ..Grant::default() }] };
+    let granted =
+        |ports: Vec<PortRange>| Grants { grants: vec![Grant { capability: lan.into(), granted: true, ports, ..Grant::default() }] };
     let range = |protocol, p| PortRange { protocol, from: p, to: p };
     let rig = super::Rig::new();
     let plan_for = |g: &Grants| rig.app.media_plan(&crate::settings::Settings { media_port: g.port(lan, Udp), ..rig.set.clone() });
     // No grant, the wrong capability and a TCP-only grant: no port, and nothing is bound.
-    let wrong = Grants { grants: vec![Grant { capability: "network".into(), granted: true, ports: vec![range(Udp, 40000)], ..Grant::default() }] };
+    let wrong =
+        Grants { grants: vec![Grant { capability: "network".into(), granted: true, ports: vec![range(Udp, 40000)], ..Grant::default() }] };
     for g in [Grants::default(), wrong, granted(vec![range(Tcp, 5000)])] {
         let plan = plan_for(&g);
         assert_eq!(plan.port, None, "{g:?}");

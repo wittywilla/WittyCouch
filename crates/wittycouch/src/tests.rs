@@ -688,7 +688,9 @@ async fn with_no_udp_grant_a_game_does_not_play_in_the_page_and_says_why() {
     let id = rig.paired(&f, &u).await;
     let none = Settings { media_port: None, ..rig.set.clone() };
     let req = witty::module::SourceRequest { params: [("host".to_owned(), serde_json::json!(id))].into(), ..none_req() };
-    let games = |rows: Vec<std::collections::BTreeMap<String, serde_json::Value>>| rows.into_iter().filter(|r| r["id"].as_str().is_some_and(|i| i.starts_with("app-"))).collect::<Vec<_>>();
+    let games = |rows: Vec<std::collections::BTreeMap<String, serde_json::Value>>| {
+        rows.into_iter().filter(|r| r["id"].as_str().is_some_and(|i| i.starts_with("app-"))).collect::<Vec<_>>()
+    };
     // The ways to play: with no UDP grant no game opens the player, and the other ways stay.
     let rows = games(rig.app.rows(&u, &none, sources::APPS, &req).await);
     assert!(!rows.is_empty());
