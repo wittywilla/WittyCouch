@@ -61,6 +61,62 @@
       "description": "To find this server's address as the internet sees it. Empty: nothing leaves your network.",
       "default": "",
       "maxLength": 300
+    },
+    "playHeight": {
+      "type": "integer",
+      "title": "Picture size",
+      "description": "How tall the picture is when you play in the page. Left unset, it suits the device: 720 on a phone, else 1080.",
+      "oneOf": [
+        {
+          "const": 720,
+          "title": "720p"
+        },
+        {
+          "const": 1080,
+          "title": "1080p"
+        },
+        {
+          "const": 1440,
+          "title": "1440p"
+        },
+        {
+          "const": 2160,
+          "title": "4K"
+        }
+      ],
+      "x-witty-scope": "person"
+    },
+    "playFrameRate": {
+      "type": "integer",
+      "title": "Frames a second",
+      "description": "Left unset, it is 60.",
+      "oneOf": [
+        {
+          "const": 30,
+          "title": "30"
+        },
+        {
+          "const": 60,
+          "title": "60"
+        },
+        {
+          "const": 90,
+          "title": "90"
+        },
+        {
+          "const": 120,
+          "title": "120"
+        }
+      ],
+      "x-witty-scope": "person"
+    },
+    "playBitrate": {
+      "type": "integer",
+      "title": "Quality (kbps)",
+      "description": "How much video is sent each second. Lower it if the picture stutters on Wi-Fi or away from home. Left unset, it follows the size and rate.",
+      "minimum": 2000,
+      "maximum": 150000,
+      "x-witty-scope": "person"
     }
   }
 }

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { buttonMessage, keyMessage, moveMessage, padMessage, Pads, positionMessage, scrollMessage, TOUCH_BUTTONS, vkFor } from './input.ts'
-import { END_REASONS, HEIGHTS, defaultBitrate, loadPrefs, savePrefs, widthFor, type Prefs } from './prefs.ts'
+import { END_REASONS, HEIGHTS, choose, defaultBitrate, suitedPrefs, toSettings, widthFor, type Prefs } from './prefs.ts'
 import type { CouchHost } from './host.ts'
 import './player.css'
 
@@ -29,7 +29,13 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
   const [padCount, setPadCount] = useState(0)
   const [poor, setPoor] = useState(false)
   const [touchPad, setTouchPad] = useState(() => matchMedia('(pointer: coarse)').matches)
-  const [prefs, setPrefs] = useState<Prefs>(loadPrefs)
+  const [prefs, setPrefs] = useState<Prefs>(suitedPrefs)
+  // What the person chose before is the module's to keep (their own settings), read once the page is up.
+  useEffect(() => {
+    let live = true
+    host.settings().then((v) => live && setPrefs((p) => choose(v, p)), () => {})
+    return () => { live = false }
+  }, [host])
   const touchState = useRef({ buttons: 0, lx: 0, ly: 0 })
 
   const send = useCallback((m: Uint8Array, reliable: boolean) => {
@@ -49,7 +55,7 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
   const begin = async () => {
     setPhase('starting')
     setMessage('Starting the game on the PC. This can take a little while…')
-    savePrefs(prefs)
+    void host.keep(toSettings(prefs)).catch(() => {})
     let sid = ''
     try {
       // Width follows this screen's shape, on an even number, as encoders need.

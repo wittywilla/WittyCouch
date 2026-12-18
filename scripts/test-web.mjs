@@ -73,7 +73,7 @@ test('every route the pages call is one api.json documents, for a signed-in pers
 test('the pages reach nothing but the bridge', () => {
   for (const f of sources.filter((f) => f !== 'witty.js')) {
     const text = read(`src/${f}`)
-    assert.ok(!/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|sessionStorage|indexedDB|document\.cookie|createObjectURL|\.download\b|window\.open/.test(text), `src/${f} makes no request of its own`)
+    assert.ok(!/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|sessionStorage|localStorage|indexedDB|document\.cookie|createObjectURL|\.download\b|window\.open/.test(text), `src/${f} makes no request of its own`)
   }
   for (const f of ['add.css', 'player.css']) assert.ok(!/@import|url\(\s*["']?(?:https?:)?\/\//.test(read(`src/${f}`)), f)
   // The stream itself is the one thing a page opens besides the bridge: WebRTC to this server.
@@ -111,9 +111,24 @@ test('the screens name views and pages that exist, and the play page is the full
 
 test('the settings settings.json declares are the ones the module reads', () => {
   const settings = JSON.parse(read('settings.json'))
-  const rust = readFileSync(join(root, 'crates/wittycouch/src/settings.rs'), 'utf8')
+  const rust = ['settings.rs', 'play.rs'].map((f) => readFileSync(join(root, 'crates/wittycouch/src', f), 'utf8')).join('\n')
   for (const k of Object.keys(settings.properties)) assert.match(rust, new RegExp(`"${k}"`), `${k} is read`)
   assert.equal(settings.properties.maxStreams.default, 2)
   assert.deepEqual([settings.properties.maxStreams.minimum, settings.properties.maxStreams.maximum], [1, 16])
   assert.equal(settings.properties.access.default, 'adults')
+})
+
+test('the play settings are each person\'s own, and the page keeps them with the module, not in its own storage', () => {
+  const settings = JSON.parse(read('settings.json'))
+  for (const k of ['playHeight', 'playFrameRate', 'playBitrate']) {
+    assert.equal(settings.properties[k]['x-witty-scope'], 'person', k)
+    assert.equal(settings.properties[k].default, undefined, `${k}: unset until chosen, so the device's own default holds`)
+  }
+  assert.deepEqual(settings.properties.playHeight.oneOf.map((o) => o.const), [720, 1080, 1440, 2160])
+  assert.deepEqual(settings.properties.playFrameRate.oneOf.map((o) => o.const), [30, 60, 90, 120])
+  assert.deepEqual([settings.properties.playBitrate.minimum, settings.properties.playBitrate.maximum], [2000, 150000])
+  assert.match(read('src/host.ts'), /settings\.get\(\)/)
+  assert.match(read('src/host.ts'), /settings\.save\(/)
+  assert.match(read('src/Player.tsx'), /host\.keep\(/)
+  assert.ok(!/PREF_KEY|loadPrefs|savePrefs|localStorage/.test(read('src/Player.tsx') + read('src/prefs.ts')), 'no storage of its own')
 })

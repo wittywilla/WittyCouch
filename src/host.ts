@@ -12,6 +12,10 @@ export interface CouchHost {
   start(req: StreamRequest): Promise<StreamInfo>
   answer(sid: string, sdp: string): Promise<string>
   end(sid: string, quit: boolean): Promise<void>
+  /** The person's own play settings, as the module has them (nothing set is left out). */
+  settings(): Promise<Record<string, unknown>>
+  /** Keeps the person's play settings with the module. */
+  keep(values: Record<string, number>): Promise<void>
   close(): void
 }
 
@@ -21,6 +25,10 @@ export type Bridge = {
   params: Record<string, unknown>
   call: (operation: string, args?: { path?: Record<string, string | number>; query?: Record<string, string | number | boolean>; body?: unknown }) => Promise<unknown>
   close: (result?: unknown) => Promise<unknown>
+  settings: {
+    get: () => Promise<{ values: Record<string, unknown> }>
+    save: (values: Record<string, unknown>) => Promise<{ values: Record<string, unknown> }>
+  }
 }
 
 /** The operations of api.json the pages call. */
@@ -47,6 +55,8 @@ export function couchHost(b: Bridge): CouchHost | null {
     end: async (sid, quit) => {
       await b.call(OPS.end, { path: { sid }, ...(quit ? { query: { quit: 1 } } : {}) })
     },
+    settings: async () => (await b.settings.get()).values ?? {},
+    keep: async (values) => void (await b.settings.save(values)),
     close: () => void b.close().catch(() => {}),
   }
 }

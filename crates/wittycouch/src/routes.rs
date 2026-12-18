@@ -54,7 +54,7 @@ pub fn busy() -> bool {
 /// The settings an administrator left.
 pub async fn settings_of(cx: &Cx) -> Settings {
     let mut set = match cx.host().get_settings().await {
-        Ok(s) => Settings::from_values(&s.values),
+        Ok(s) => Settings::from_host(&s),
         Err(e) => {
             eprintln!("wittycouch: settings: {e}");
             Settings::default()
@@ -215,7 +215,7 @@ async fn play(cx: Cx, Path((id, app)): Path<(String, String)>, body: Bytes) -> R
     let (a, who, set) = gate(&cx).await?;
     a.user(&who, &set)?;
     a.host_for(&who, &id)?;
-    let q: PlayRequest = parse::<PlayRequest>(&body, MAX_PLAY_BODY)?.for_device(cx.device());
+    let q: PlayRequest = parse::<PlayRequest>(&body, MAX_PLAY_BODY)?.or_chosen(set.chosen).for_device(cx.device());
     Ok(reply(200, &a.play(&who, &set, &id, &app, q).await?))
 }
 

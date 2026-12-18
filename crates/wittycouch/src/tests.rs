@@ -709,3 +709,44 @@ async fn with_no_udp_grant_a_game_does_not_play_in_the_page_and_says_why() {
     // A grant lets it start.
     assert!(rig.app.play(&u, &rig.set, &id.to_string(), "7", Default::default()).await.is_ok());
 }
+
+#[test]
+fn each_persons_play_settings_are_read_from_their_own_and_held_to_their_limits() {
+    use crate::{play::PlayRequest as P, settings::Settings};
+    use serde_json::json;
+    use witty::module::{Device, DeviceKind::*, DevicePlatform::*};
+    let host = |person: &[(&str, serde_json::Value)]| witty::host::Settings {
+        values: Default::default(),
+        person: person.iter().map(|(k, v)| ((*k).to_owned(), v.clone())).collect(),
+    };
+    let phone = Some(Device { kind: Phone, platform: Ios });
+    // The numbers a play would use for a request that says nothing.
+    let plan = |h: &witty::host::Settings, d: Option<&Device>| {
+        let c = P::default().or_chosen(Settings::from_host(h).chosen).for_device(d).clean();
+        (c.width, c.height, c.fps, c.bitrate)
+    };
+    // Until a person has chosen, the device's own defaults hold.
+    assert_eq!(plan(&host(&[]), phone.as_ref()), (1280, 720, 60, 10_000));
+    assert_eq!(plan(&host(&[]), None), (1920, 1080, 60, 20_000));
+    // A person's own choice wins over the device, and what they left out stays the device's.
+    let mine = host(&[("playHeight", json!(1440)), ("playFrameRate", json!(120)), ("playBitrate", json!(60_000))]);
+    assert_eq!(plan(&mine, phone.as_ref()), (2560, 1440, 120, 60_000));
+    let some = host(&[("playHeight", json!(2160))]);
+    assert_eq!(plan(&some, phone.as_ref()), (3840, 2160, 60, 80_000), "the bitrate follows the size chosen");
+    // Another person has their own.
+    assert_eq!(plan(&host(&[("playFrameRate", json!(30))]), None), (1920, 1080, 30, 14_000));
+    assert_eq!(plan(&mine, None), (2560, 1440, 120, 60_000));
+    // What a play request says itself beats the saved choice.
+    let c = P { width: 1280, height: 720, fps: 0, bitrate: 0 }.or_chosen(Settings::from_host(&mine).chosen).for_device(None).clean();
+    assert_eq!((c.width, c.height, c.fps, c.bitrate), (1280, 720, 120, 60_000));
+    // Limits: a value outside what the setting allows is no choice at all, and the request's own are clamped.
+    let bad = host(&[("playHeight", json!(99)), ("playFrameRate", json!(61)), ("playBitrate", json!(1))]);
+    assert_eq!(Settings::from_host(&bad).chosen, P::default());
+    assert_eq!(plan(&bad, phone.as_ref()), (1280, 720, 60, 10_000));
+    let huge = host(&[("playBitrate", json!(999_999_999)), ("playHeight", json!("1080"))]);
+    assert_eq!(Settings::from_host(&huge).chosen, P::default());
+    let c = P { bitrate: 999_999, ..P::default() }.or_chosen(Settings::from_host(&mine).chosen).clean();
+    assert_eq!(c.bitrate, 150_000);
+    // The administrator's settings are read as before.
+    assert_eq!(Settings::from_host(&host(&[])).max_streams, 2);
+}

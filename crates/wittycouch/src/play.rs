@@ -61,6 +61,51 @@ pub fn bitrate_for(height: i64, fps: i64) -> i64 {
     }
 }
 
+/// The picture heights a person may choose.
+pub const HEIGHTS: [i64; 4] = [720, 1080, 1440, 2160];
+/// The frame rates a person may choose.
+pub const RATES: [i64; 4] = [30, 60, 90, 120];
+/// The bitrate a person may choose, in kbps.
+pub const BITRATE: std::ops::RangeInclusive<i64> = 2000..=150_000;
+
+/// A picture width for a height at 16:9, on an even number.
+fn width_for(height: i64) -> i64 {
+    (height * 16 / 9) & !1
+}
+
+impl PlayRequest {
+    /// What a person chose for themselves (`playHeight`, `playFrameRate` and `playBitrate` in
+    /// settings.json, each theirs alone), as a request that leaves out what they haven't chosen
+    /// (a 0). A value outside what the page offers is not a choice: the server holds the same
+    /// limits as the setting's schema, and goes on to the device's own default.
+    #[must_use]
+    pub fn chosen(s: &witty::host::Settings) -> PlayRequest {
+        let int = |key: &str| s.get(key).and_then(serde_json::Value::as_i64);
+        let height = int("playHeight").filter(|h| HEIGHTS.contains(h)).unwrap_or(0);
+        PlayRequest {
+            width: 0,
+            height,
+            fps: int("playFrameRate").filter(|f| RATES.contains(f)).unwrap_or(0),
+            bitrate: int("playBitrate").filter(|b| BITRATE.contains(b)).unwrap_or(0),
+        }
+    }
+
+    /// This request, with what it leaves out (a 0) taken from the person's own choice.
+    #[must_use]
+    pub fn or_chosen(mut self, chosen: PlayRequest) -> PlayRequest {
+        if self.width == 0 && self.height == 0 {
+            (self.width, self.height) = (0, chosen.height);
+        }
+        if self.fps == 0 {
+            self.fps = chosen.fps;
+        }
+        if self.bitrate == 0 {
+            self.bitrate = chosen.bitrate;
+        }
+        self
+    }
+}
+
 impl PlayRequest {
     /// What the calling device would play at (this port's own choice, not carried over from Go,
     /// which had the page pick one size for every device), for what the person left out (a 0): a phone 720p at 60
@@ -76,6 +121,8 @@ impl PlayRequest {
         };
         if self.width == 0 && self.height == 0 {
             (self.width, self.height) = (width, height);
+        } else if self.width == 0 {
+            self.width = width_for(self.height);
         }
         if self.fps == 0 {
             self.fps = 60;

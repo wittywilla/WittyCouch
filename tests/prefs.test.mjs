@@ -2,29 +2,28 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BITRATE, defaultBitrate, FPS, HEIGHTS, loadPrefs, PREF_KEY, savePrefs, widthFor } from '../src/prefs.ts'
+import { BITRATE, choose, defaultBitrate, FPS, HEIGHTS, suitedPrefs, toSettings, widthFor } from '../src/prefs.ts'
 
-const memory = (initial) => {
-  const m = new Map(initial ? [[PREF_KEY, initial]] : [])
-  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), m }
-}
-
-test('the first choice suits the screen, up to 1080 at 60', () => {
-  assert.deepEqual(loadPrefs(1080, 1, memory()), { height: 1080, fps: 60, bitrate: 20000 })
-  assert.deepEqual(loadPrefs(2160, 1, memory()), { height: 1080, fps: 60, bitrate: 20000 })
-  assert.deepEqual(loadPrefs(600, 1, memory()), { height: 720, fps: 60, bitrate: 10000 })
-  assert.deepEqual(loadPrefs(540, 2, memory()), { height: 1080, fps: 60, bitrate: 20000 })
-  assert.deepEqual(loadPrefs(1080, 1, null), { height: 1080, fps: 60, bitrate: 20000 }, 'a frame with no storage')
+test('with nothing chosen the choice suits the screen, up to 1080 at 60', () => {
+  assert.deepEqual(suitedPrefs(1080, 1), { height: 1080, fps: 60, bitrate: 20000 })
+  assert.deepEqual(suitedPrefs(2160, 1), { height: 1080, fps: 60, bitrate: 20000 })
+  assert.deepEqual(suitedPrefs(600, 1), { height: 720, fps: 60, bitrate: 10000 })
+  assert.deepEqual(suitedPrefs(540, 2), { height: 1080, fps: 60, bitrate: 20000 })
+  assert.deepEqual(choose(undefined, suitedPrefs(1080, 1)), suitedPrefs(1080, 1))
+  assert.deepEqual(choose({}, suitedPrefs(600, 1)), suitedPrefs(600, 1))
 })
 
-test('what was chosen is remembered, and nonsense is not', () => {
-  const s = memory()
-  savePrefs({ height: 1440, fps: 120, bitrate: 60000 }, s)
-  assert.deepEqual(loadPrefs(1080, 1, s), { height: 1440, fps: 120, bitrate: 60000 })
-  for (const bad of ['{', 'null', '{"height":99,"fps":60,"bitrate":20000}', '{"height":1080,"fps":61,"bitrate":20000}', '{"height":1080,"fps":60,"bitrate":1}', '{"height":1080,"fps":60,"bitrate":999999999}']) {
-    assert.deepEqual(loadPrefs(1080, 1, memory(bad)), { height: 1080, fps: 60, bitrate: 20000 }, bad)
+test('what the module says the person chose is used, and nonsense is not', () => {
+  const base = suitedPrefs(1080, 1)
+  assert.deepEqual(choose({ playHeight: 1440, playFrameRate: 120, playBitrate: 60000 }, base), { height: 1440, fps: 120, bitrate: 60000 })
+  assert.deepEqual(choose({ playHeight: 2160 }, base), { height: 2160, fps: 60, bitrate: 80000 }, 'the bitrate follows what was chosen')
+  for (const bad of [{ playHeight: 99 }, { playFrameRate: 61 }, { playBitrate: 1 }, { playBitrate: 999999999 }, { playBitrate: '5000' }, { playHeight: null }]) {
+    assert.deepEqual(choose(bad, base), base, JSON.stringify(bad))
   }
-  assert.doesNotThrow(() => savePrefs({ height: 720, fps: 30, bitrate: 7000 }, { getItem: () => null, setItem: () => { throw new Error('full') } }))
+})
+
+test('a choice is kept with the module as the person\'s own settings', () => {
+  assert.deepEqual(toSettings({ height: 720, fps: 30, bitrate: 7000 }), { playHeight: 720, playFrameRate: 30, playBitrate: 7000 })
 })
 
 test('the bitrate follows the size and the rate', () => {
