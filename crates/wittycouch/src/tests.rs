@@ -375,7 +375,8 @@ async fn each_persons_own() {
     let rows = rig.app.rows(&adult(), set, crate::sources::HOST, &host_req(&id)).await;
     assert!(rows.len() >= 2 && rows[rows.len() - 1]["action"]["op"] == crate::sources::CMD_REMOVE, "{rows:?}");
     let rows = rig.app.rows(&adult(), set, crate::sources::APPS, &host_req(&id)).await;
-    assert!(rows.len() == 3 && rows[2]["title"] == "Desktop" && !rows[0].contains_key("action"), "{rows:?}");
+    assert!(rows.len() == 4 && rows[2]["title"] == "Desktop" && !rows[0].contains_key("action"), "{rows:?}");
+    assert_eq!(rows[3]["id"], "refresh", "the list can be read again");
     assert!(rows[0]["route"].as_str().unwrap().starts_with("/page/wittycouch-play?item="), "{rows:?}");
     assert!(rig.app.rows(&kid(), set, crate::sources::HOSTS, &none_req()).await.is_empty(), "a kid's rows");
 
