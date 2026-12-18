@@ -62,6 +62,8 @@ pub struct Tuning {
     pub start_limit: Duration,
     /// Browsers on this machine may connect (a test's does).
     pub loopback_media: bool,
+    /// How long a PC sent a wake-up signal is waited for before its page offers to send it again.
+    pub wake_late: Duration,
 }
 
 impl Default for Tuning {
@@ -73,6 +75,7 @@ impl Default for Tuning {
             no_viewer_limit: crate::relay::rtc::NO_VIEWER_LIMIT,
             start_limit: crate::relay::START_LIMIT,
             loopback_media: false,
+            wake_late: Duration::from_secs(120),
         }
     }
 }

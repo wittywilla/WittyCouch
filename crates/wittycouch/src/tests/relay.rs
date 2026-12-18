@@ -265,3 +265,70 @@ fn media_candidates_follow_the_plan() {
     let none = crate::relay::net::candidates(&MediaPlan { loopback: false, ..plan }, 4000, &[]);
     assert!(none.iter().all(|(a, _)| !a.ip().is_loopback()));
 }
+
+/// A STUN server on this machine that answers each binding request with the sender's own address,
+/// as one on the internet does, so the module's side is run over real UDP.
+async fn local_stun() -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
+    let s = tokio::net::UdpSocket::bind("127.0.0.1:0").await.expect("a socket");
+    let at = s.local_addr().expect("an address");
+    let task = tokio::spawn(async move {
+        let mut buf = [0u8; 512];
+        while let Ok((n, from)) = s.recv_from(&mut buf).await {
+            if n < 20 || !crate::relay::stun::is_stun(&buf[..n]) {
+                continue;
+            }
+            let std::net::SocketAddr::V4(v4) = from else { continue };
+            let mut r = vec![1, 1, 0, 12, 0x21, 0x12, 0xa4, 0x42];
+            r.extend_from_slice(&buf[8..20]);
+            r.extend_from_slice(&[0, 0x20, 0, 8, 0, 1]);
+            r.extend_from_slice(&(v4.port() ^ 0x2112).to_be_bytes());
+            for (b, c) in v4.ip().octets().iter().zip([0x21, 0x12, 0xa4, 0x42]) {
+                r.push(b ^ c);
+            }
+            let _ = s.send_to(&r, from).await;
+        }
+    });
+    (at, task)
+}
+
+#[tokio::test]
+async fn a_stun_server_is_asked_and_its_answer_becomes_a_candidate() {
+    let (server, task) = local_stun().await;
+    let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await.expect("a socket");
+    let mine = socket.local_addr().expect("an address");
+    let name = format!("stun:{server}");
+    let seen = crate::relay::stun::reflexive(&socket, &name).await;
+    assert_eq!(seen, Some(mine), "the server says where the request came from");
+    // That address joins the candidates, with this machine's own as its base.
+    let plan = crate::relay::MediaPlan { port: 0, public_ip: None, stun: vec![name], loopback: true };
+    let c = crate::relay::net::candidates(&plan, mine.port(), &[seen.expect("an address")]);
+    assert!(c.iter().any(|(a, _)| *a == mine), "{c:?}");
+    // A server that never answers gives up rather than stopping the stream.
+    let silent = tokio::net::UdpSocket::bind("127.0.0.1:0").await.expect("a socket");
+    let none = crate::relay::stun::reflexive(&socket, &format!("stun:{}", silent.local_addr().expect("an address"))).await;
+    assert_eq!(none, None);
+    task.abort();
+}
+
+#[test]
+fn the_public_address_and_stun_servers_are_the_administrators_to_set() {
+    use crate::settings::Settings;
+    use serde_json::json;
+    let v = |p: &str, s: &str| -> Settings {
+        Settings::from_values(&[("publicIp".to_owned(), json!(p)), ("stun".to_owned(), json!(s))].into())
+    };
+    let s = v("  203.0.113.9 ", "stun:a.example:3478, b.example  c.example:19302");
+    assert_eq!(s.public_ip, "203.0.113.9");
+    assert_eq!(s.stun_servers(), ["stun:a.example:3478", "b.example", "c.example:19302"]);
+    let none = v("", "");
+    assert!(none.public_ip.is_empty() && none.stun_servers().is_empty(), "empty: nothing leaves the network");
+    // Both are in the settings file the server draws for administrators, empty by default.
+    let file: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../settings.json")).expect("settings.json"),
+    )
+    .expect("JSON");
+    for k in ["publicIp", "stun"] {
+        assert_eq!(file["properties"][k]["default"], "", "{k}");
+        assert_eq!(file["properties"][k]["type"], "string", "{k}");
+    }
+}

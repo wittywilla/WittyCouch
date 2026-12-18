@@ -186,6 +186,11 @@ async fn apps(cx: Cx, Path(id): Path<String>, Query(q): Query<FreshQuery>) -> Re
     Ok(reply(200, &a.apps(&who, &set, &id, !q.fresh.is_empty()).await?))
 }
 
+async fn apps_refresh(cx: Cx, Path(id): Path<String>) -> Result<Response, Fail> {
+    let (a, who, set) = gate(&cx).await?;
+    Ok(reply(200, &a.apps(&who, &set, &id, true).await?))
+}
+
 async fn art(cx: Cx, Path((id, app)): Path<(String, String)>) -> Result<Response, Fail> {
     let (a, who, set) = gate(&cx).await?;
     let art = a.art(&who, &set, &id, &app).await?;
@@ -255,6 +260,7 @@ pub fn router() -> Router {
         .route("/hosts/{id}", patch(rename).delete(remove))
         .route("/hosts/{id}/pair", post(pair).get(pair_status).delete(pair_cancel))
         .route("/hosts/{id}/apps", get(apps))
+        .route("/hosts/{id}/apps/refresh", post(apps_refresh))
         .route("/hosts/{id}/apps/{app}/art", get(art))
         .route("/hosts/{id}/apps/{app}/play", post(play))
         .route("/hosts/{id}/wake", post(wake))

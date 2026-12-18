@@ -4,7 +4,7 @@
 // ranges are in crates/wittycouch/src/relay/input.rs, which checks them again).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buttonMessage, keyMessage, moveMessage, padMessage, positionMessage, readPad, scrollMessage, TOUCH_BUTTONS, vkFor } from '../src/input.ts'
+import { Pads, buttonMessage, keyMessage, moveMessage, padMessage, positionMessage, readPad, scrollMessage, TOUCH_BUTTONS, vkFor } from '../src/input.ts'
 
 const bytes = (u) => [...u]
 const none = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false }
@@ -58,4 +58,60 @@ test('the on-screen buttons are the ones a pad has', () => {
   assert.equal(TOUCH_BUTTONS.a, 0x1000)
   assert.equal(TOUCH_BUTTONS.start, 0x0010)
   assert.equal(new Set(Object.values(TOUCH_BUTTONS)).size, Object.keys(TOUCH_BUTTONS).length)
+})
+
+// The game menu (COU-032): holding Start, Back and both shoulders opens it, and while it is open the game
+// hears nothing and starts from nothing held down. The controller list and the clock are stand-ins.
+function withPads(run) {
+  const keep = ['navigator', 'document', 'performance'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)])
+  let now = 1000
+  let list = []
+  const set = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true })
+  set('navigator', { getGamepads: () => list })
+  set('document', { hidden: false })
+  set('performance', { now: () => now })
+  try {
+    return run({ at: (t) => { now = t }, held: (...i) => { list = i.length ? [{ connected: true, buttons: heldButtons(i), axes: [0, 0, 0, 0] }] : [] } })
+  } finally {
+    for (const [k, d] of keep) d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k]
+  }
+}
+// Standard mapping: 8 Back, 9 Start, 4 and 5 the shoulders.
+const heldButtons = (down) => Array.from({ length: 17 }, (_, n) => ({ pressed: down.includes(n), value: down.includes(n) ? 1 : 0 }))
+
+test('the game menu opens after the pad combination is held, not before', () => {
+  withPads(({ at, held }) => {
+    let opened = 0
+    const sent = []
+    const pads = new Pads((m, reliable) => sent.push([m, reliable]), () => { opened++ }, () => {})
+    held(4, 5, 8, 9)
+    at(1000); pads.poll()
+    at(1500); pads.poll()
+    assert.equal(opened, 0, 'half a second is not enough')
+    at(1900); pads.poll()
+    assert.equal(opened, 1, 'held for most of a second')
+    // Let go and press again: the count starts over.
+    held(4); at(2000); pads.poll()
+    held(4, 5, 8, 9); at(2100); pads.poll(); at(2300); pads.poll()
+    assert.equal(opened, 1)
+  })
+})
+
+test('while the menu is open the game is sent nothing, and starts from nothing held', () => {
+  withPads(({ at, held }) => {
+    const sent = []
+    const pads = new Pads((m) => sent.push(m), () => {}, () => {})
+    held(0)
+    at(1000); pads.poll()
+    assert.equal(pads.connected, 1)
+    const before = sent.length
+    pads.setPaused(true)
+    assert.equal(sent.length, before + 1, 'one message that lets go of everything')
+    assert.deepEqual(bytes(sent.at(-1).slice(5, 9)), [0, 0, 0, 0])
+    at(1300); pads.poll()
+    assert.equal(sent.length, before + 1, 'nothing while paused')
+    pads.setPaused(false)
+    at(1400); pads.poll()
+    assert.equal(sent.length, before + 2, 'sending again afterwards')
+  })
 })

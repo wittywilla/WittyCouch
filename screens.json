@@ -79,6 +79,27 @@
         }
       ],
       "title": "Games"
+    },
+    {
+      "type": "wittycouch.install",
+      "label": "Where to get a client app",
+      "description": "The client app a device uses to play a PC's games where a page can't: a row that opens the app's own download page, with its licence. The apps are other people's projects and are only linked to.",
+      "icon": "download",
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "params": [
+        {
+          "name": "os",
+          "type": "string",
+          "label": "Device",
+          "help": "android, androidtv, firetv, ios or tvos.",
+          "required": true
+        }
+      ],
+      "title": "Get the app"
     }
   ],
   "commands": [
@@ -118,6 +139,12 @@
       "label": "Remove",
       "call": "couchRemoveHost",
       "description": "Game PCs: takes a PC off the person's list (item: its ID). The PC keeps this server on its own list until someone removes it there."
+    },
+    {
+      "op": "wittycouch.apps.refresh",
+      "label": "Read the list again",
+      "call": "couchAppsRefresh",
+      "description": "Game PCs: asks one of the person's PCs for its games and their pictures again (item: its ID)."
     }
   ],
   "navigation": [
@@ -270,6 +297,64 @@
               "androidtv",
               "visionos",
               "quest"
+            ]
+          }
+        },
+        {
+          "id": "install-android",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "Nothing to install here.",
+            "focusable": true,
+            "title": "Play on this device"
+          },
+          "source": {
+            "type": "wittycouch.install",
+            "os": "android"
+          },
+          "when": {
+            "platform": [
+              "android",
+              "androidtv"
+            ]
+          }
+        },
+        {
+          "id": "install-ios",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "Nothing to install here.",
+            "focusable": true,
+            "title": "Play on this device"
+          },
+          "source": {
+            "type": "wittycouch.install",
+            "os": "ios"
+          },
+          "when": {
+            "platform": [
+              "ios"
+            ]
+          }
+        },
+        {
+          "id": "install-tvos",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "Nothing to install here.",
+            "focusable": true,
+            "title": "Play on this device"
+          },
+          "source": {
+            "type": "wittycouch.install",
+            "os": "tvos"
+          },
+          "when": {
+            "platform": [
+              "tvos"
             ]
           }
         }

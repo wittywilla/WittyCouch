@@ -12,7 +12,10 @@ use crate::{
     store::PcHost,
 };
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    time::{Duration, Instant},
+};
 use witty::module::{SourceAnswer, SourceRequest};
 use wittycouch_gamestream::DEFAULT_PORT;
 
@@ -24,6 +27,9 @@ pub const FOUND: &str = "wittycouch.found";
 pub const HOST: &str = "wittycouch.host";
 /// What one PC offers.
 pub const APPS: &str = "wittycouch.apps";
+
+/// Where a device gets the client app that plays a PC's games.
+pub const INSTALL: &str = "wittycouch.install";
 
 /// The page of a person's PCs.
 #[cfg(test)]
@@ -43,8 +49,61 @@ pub const CMD_QUIT: &str = "wittycouch.host.quit";
 pub const CMD_PAIR: &str = "wittycouch.host.pair";
 /// Stop pairing.
 pub const CMD_PAIR_CANCEL: &str = "wittycouch.host.pairCancel";
+/// Read what a PC offers again.
+pub const CMD_APPS_REFRESH: &str = "wittycouch.apps.refresh";
 /// Remove a PC.
 pub const CMD_REMOVE: &str = "wittycouch.host.remove";
+
+/// What a PC's page says about waking it.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Wake {
+    /// A row that sends the signal, with its title.
+    Offer(&'static str),
+    /// The signal was sent a short while ago: no button, a note that it is being waited for.
+    Waiting,
+    /// Nothing to wake.
+    Nothing,
+}
+
+/// What a PC's page offers for waking, given whether it can be woken, how the PC is, and how long
+/// ago the signal was sent. A signal not answered after `late` offers to send it again.
+pub fn wake_step(can_wake: bool, state: &str, since: Option<Duration>, late: Duration) -> Wake {
+    if !can_wake {
+        return Wake::Nothing;
+    }
+    match since {
+        Some(t) if state == "asleep" && t < late => Wake::Waiting,
+        Some(_) if state == "asleep" => Wake::Offer("Try again"),
+        _ => Wake::Offer("Wake it up"),
+    }
+}
+
+/// The client app for a device's system, as a row that opens its own download page. These are the
+/// pages `src/plan.ts` (`installFor`) names, and `tests/plan.test.mjs` holds the page to the same ones.
+pub fn install_rows(os: &str) -> Vec<Row> {
+    let (name, url, note) = match os {
+        "android" | "androidtv" => (
+            "Moonlight for Android",
+            "https://play.google.com/store/apps/details?id=com.limelight",
+            "Android TV and Google TV have it too: search the TV's Play Store for Moonlight.",
+        ),
+        "firetv" => ("Moonlight for Fire TV", "https://www.amazon.com/gp/product/B00JK4MFN2", "Free, GPL-3.0."),
+        "ios" => (
+            "Moonlight for iPhone and iPad",
+            "https://apps.apple.com/us/app/moonlight-game-streaming/id1000551566",
+            "Free, GPL-3.0.",
+        ),
+        "tvos" => (
+            "Moonlight for Apple TV",
+            "https://apps.apple.com/us/app/moonlight-game-streaming/id1000551566",
+            "On the Apple TV, open the App Store and search for Moonlight.",
+        ),
+        _ => return Vec::new(),
+    };
+    let mut r = view(&format!("install-{os}"), &format!("Get {name}"), note, "download");
+    r.insert("action".into(), json!({ "type": "external", "url": url }));
+    vec![r]
+}
 
 type Row = BTreeMap<String, Value>;
 
@@ -172,6 +231,7 @@ impl App {
                 };
                 if source == HOST { self.host_rows(who, set, &h).await } else { self.app_rows(who, set, &h, &param(req, "mode")).await }
             }
+            INSTALL => install_rows(&param(req, "os")),
             _ => Vec::new(),
         }
     }
@@ -182,11 +242,25 @@ impl App {
         let mut state = view("state", &v.name, &subtitle_of(&v), "devices");
         state.insert("trailing".into(), json!(state_word(&v)));
         let mut rows = vec![state];
-        if v.can_wake {
-            let mut r =
-                view("wake", "Wake it up", "Sends a wake-up signal. A PC usually takes under a minute, if Wake-on-LAN is on.", "plug");
-            command(&mut r, CMD_WAKE, &id, "");
-            rows.push(r);
+        let woke = self.st().wakes.get(&h.id).map(Instant::elapsed);
+        match wake_step(v.can_wake, &v.state, woke, self.tuning.wake_late) {
+            Wake::Offer(title) => {
+                let mut r = view(
+                    "wake",
+                    title,
+                    "Sends a wake-up signal. A PC usually takes under a minute, if Wake-on-LAN is on.",
+                    "plug",
+                );
+                command(&mut r, CMD_WAKE, &id, "");
+                rows.push(r);
+            }
+            Wake::Waiting => rows.push(view(
+                "waking",
+                "Waiting for it to answer",
+                "A wake-up signal was sent. Waiting for it to answer, which usually takes under a minute.",
+                "history",
+            )),
+            Wake::Nothing => {}
         }
         if v.state == "busy" {
             let mut r = view("quit", "End what's running", v.current_game.as_deref().unwrap_or(""), "warning");
@@ -249,6 +323,9 @@ impl App {
             if a.is_desktop { desktops.push(r) } else { games.push(r) }
         }
         games.extend(desktops);
+        let mut again = view("refresh", "Read the list again", "Asks the PC for its games and their pictures again.", "history");
+        command(&mut again, CMD_APPS_REFRESH, &h.id.to_string(), "");
+        games.push(again);
         games
     }
 }
