@@ -205,6 +205,9 @@ impl App {
     pub async fn play(self: &Arc<Self>, who: &Who, set: &Settings, id: &str, app: &str, req: PlayRequest) -> Res<SessionView> {
         self.user(who, set)?;
         let h = self.host_for(who, id)?;
+        if set.media_port.is_none() {
+            return Err(Fail::udp_not_granted());
+        }
         let app_id: i64 = app.parse().map_err(|_| Fail::new(400, "bad app"))?;
         let q = req.clean();
         self.attempt(who)?;

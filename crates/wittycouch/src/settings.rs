@@ -45,7 +45,7 @@ pub struct Settings {
     /// Streams at once, 1 to 16.
     pub max_streams: usize,
     /// The UDP port the host granted for the stream's media (not a setting: `settings_of` fills it);
-    /// `None` when UDP isn't granted, and streams use TCP only.
+    /// `None` when UDP isn't granted, and games can't play in the page.
     pub media_port: Option<u16>,
     /// The address remote players are told this server has.
     pub public_ip: String,

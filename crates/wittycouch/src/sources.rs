@@ -306,7 +306,8 @@ impl App {
             if running.state == "busy" && running.current_app == a.id {
                 r.insert("trailing".into(), json!("Running"));
             }
-            if mode == "client" {
+            // With no UDP port granted a game can't play in the page, so it only has the other ways.
+            if mode == "client" || set.media_port.is_none() {
                 r.insert("subtitle".into(), json!("Play it in Moonlight on this device, once Moonlight is paired with this PC too."));
             } else {
                 r.insert("route".into(), json!(format!("/page/{PAGE_PLAY}?item={}&of={}&name={}", h.id, a.id, escape(&a.title))));

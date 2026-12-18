@@ -62,7 +62,8 @@ pub fn bitrate_for(height: i64, fps: i64) -> i64 {
 }
 
 impl PlayRequest {
-    /// What the calling device would play at, for what the person left out (a 0): a phone 720p at 60
+    /// What the calling device would play at (this port's own choice, not carried over from Go,
+    /// which had the page pick one size for every device), for what the person left out (a 0): a phone 720p at 60
     /// frames on less bitrate, a TV and every other device the general 1080p at 60, and a call with
     /// no app behind it (none) the same general default.
     /// What the person chose is kept. The bitrate follows the size and rate that were settled.

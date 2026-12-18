@@ -64,7 +64,7 @@ pub async fn settings_of(cx: &Cx) -> Settings {
         Ok(g) => {
             set.media_port = g.port("network.listen.lan", PortRangeProtocol::Udp);
             if set.media_port.is_none() {
-                UDP_NOTE.call_once(|| eprintln!("wittycouch: streams: UDP isn't granted, so streams use TCP only."));
+                UDP_NOTE.call_once(|| eprintln!("wittycouch: streams: UDP isn't granted, so games can't play in the page."));
             }
         }
         Err(e) => eprintln!("wittycouch: grants: {e}"),

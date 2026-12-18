@@ -678,3 +678,32 @@ fn a_device_gets_its_own_play_defaults_until_the_person_chooses() {
     assert_eq!(plan(P { fps: 30, ..P::default() }, tv.as_ref()), (1920, 1080, 30, 14_000));
     assert_eq!((bitrate_for(2160, 60), bitrate_for(720, 30), bitrate_for(1080, 90)), (80_000, 7000, 30_000));
 }
+
+#[tokio::test]
+async fn with_no_udp_grant_a_game_does_not_play_in_the_page_and_says_why() {
+    use crate::{settings::Settings, sources};
+    let f = fake_pc().await;
+    let rig = Rig::new();
+    let u = adult();
+    let id = rig.paired(&f, &u).await;
+    let none = Settings { media_port: None, ..rig.set.clone() };
+    let req = witty::module::SourceRequest { params: [("host".to_owned(), serde_json::json!(id))].into(), ..none_req() };
+    let games = |rows: Vec<std::collections::BTreeMap<String, serde_json::Value>>| rows.into_iter().filter(|r| r["id"].as_str().is_some_and(|i| i.starts_with("app-"))).collect::<Vec<_>>();
+    // The ways to play: with no UDP grant no game opens the player, and the other ways stay.
+    let rows = games(rig.app.rows(&u, &none, sources::APPS, &req).await);
+    assert!(!rows.is_empty());
+    assert!(rows.iter().all(|r| r.get("route").is_none() && r["subtitle"].as_str().is_some_and(|t| t.contains("Moonlight"))), "{rows:?}");
+    // With a grant they open the player.
+    let rows = games(rig.app.rows(&u, &rig.set, sources::APPS, &req).await);
+    assert!(rows.iter().all(|r| r.get("route").is_some()), "{rows:?}");
+    // Starting one anyway is refused with a problem that says what to do.
+    let e = rig.app.play(&u, &none, &id.to_string(), "7", Default::default()).await.expect_err("refused");
+    assert_eq!(e.status, 409);
+    let body = e.body();
+    assert_eq!(body["code"], "udp-not-granted");
+    assert_eq!(body["title"], "Playing in the page isn't allowed on this server");
+    assert_eq!(body["detail"], "It needs UDP port 46800 (46801 for game rigs).");
+    assert_eq!(body["fix"], "The server's owner can allow it in the module's permissions.");
+    // A grant lets it start.
+    assert!(rig.app.play(&u, &rig.set, &id.to_string(), "7", Default::default()).await.is_ok());
+}

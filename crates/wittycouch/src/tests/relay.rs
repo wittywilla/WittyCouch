@@ -339,46 +339,29 @@ fn the_public_address_and_stun_servers_are_the_administrators_to_set() {
 }
 
 #[tokio::test]
-async fn with_no_udp_grant_streams_use_tcp_only_and_bind_no_udp_socket() {
-    use crate::{relay::net::TCP_ONLY_PORT, settings::Settings};
+async fn with_no_udp_grant_no_udp_socket_is_bound_and_a_granted_port_still_works() {
     use witty::host::{
         Grant, Grants, PortRange,
         PortRangeProtocol::{Tcp, Udp},
     };
     let lan = "network.listen.lan";
-    let granted =
-        |ports: Vec<PortRange>| Grants { grants: vec![Grant { capability: lan.into(), granted: true, ports, ..Grant::default() }] };
+    let granted = |ports: Vec<PortRange>| Grants { grants: vec![Grant { capability: lan.into(), granted: true, ports, ..Grant::default() }] };
     let range = |protocol, p| PortRange { protocol, from: p, to: p };
     let rig = super::Rig::new();
-    let plan_for = |g: &Grants| rig.app.media_plan(&Settings { media_port: g.port(lan, Udp), ..rig.set.clone() });
-    // A UDP grant is the plan's port, and a socket is bound there.
-    let udp = plan_for(&granted(vec![range(Tcp, 5000), range(Udp, 40000)]));
-    assert_eq!(udp.port, Some(40000));
-    assert!(udp.udp());
-    // No grant, the wrong capability and a TCP-only grant are all the same: TCP only.
-    let wrong =
-        Grants { grants: vec![Grant { capability: "network".into(), granted: true, ports: vec![range(Udp, 40000)], ..Grant::default() }] };
+    let plan_for = |g: &Grants| rig.app.media_plan(&crate::settings::Settings { media_port: g.port(lan, Udp), ..rig.set.clone() });
+    // No grant, the wrong capability and a TCP-only grant: no port, and nothing is bound.
+    let wrong = Grants { grants: vec![Grant { capability: "network".into(), granted: true, ports: vec![range(Udp, 40000)], ..Grant::default() }] };
     for g in [Grants::default(), wrong, granted(vec![range(Tcp, 5000)])] {
         let plan = plan_for(&g);
         assert_eq!(plan.port, None, "{g:?}");
-        assert!(!plan.udp());
         let (tx, _rx) = tokio::sync::mpsc::channel(1);
-        let lease = Transports::default().open(&plan, tx).await.expect("a lease");
-        assert!(lease.socket.is_none(), "no UDP socket is bound");
-        assert_eq!(lease.port, TCP_ONLY_PORT);
-        assert!(lease.srflx.is_empty(), "STUN is asked over UDP");
+        let e = Transports::default().open(&plan, tx).await.err().expect("no socket without a grant");
+        assert_eq!(e.kind(), std::io::ErrorKind::Unsupported);
     }
-    // A browser's offer is answered with TCP candidates only.
-    struct NoHooks;
-    impl crate::relay::rtc::Hooks for NoHooks {
-        fn input(&self, _: &[u8]) {}
-        fn key_frame(&self) {}
-        fn connected(&self, _: bool) {}
-    }
-    let offer = Browser::new().await.offer;
-    let hooks: Arc<dyn crate::relay::rtc::Hooks> = Arc::new(NoHooks);
-    let plan = plan_for(&Grants::default());
-    let v = crate::relay::rtc::start(&offer, &plan, &Transports::default(), hooks, None).await.expect("answered");
-    let lines: Vec<&str> = v.answer.lines().filter(|l| l.starts_with("a=candidate:")).collect();
-    assert!(!lines.is_empty() && lines.iter().all(|l| l.to_lowercase().contains(" tcp ")), "{lines:?}");
+    // A granted port is the plan's, and a socket opens (here any free port, as a test asks).
+    assert_eq!(plan_for(&granted(vec![range(Tcp, 5000), range(Udp, 40000)])).port, Some(40000));
+    let plan = MediaPlan { port: Some(0), ..plan_for(&Grants::default()) };
+    let (tx, _rx) = tokio::sync::mpsc::channel(1);
+    let lease = Transports::default().open(&plan, tx).await.expect("a lease");
+    assert!(lease.port > 0);
 }

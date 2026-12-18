@@ -88,11 +88,10 @@ pub async fn start(
         _ => format!("a UDP port can't be opened: {e}"),
     })?;
     let mut rtc = RtcConfig::new().clear_codecs().enable_h264(true).enable_opus(true, false).build(Instant::now());
-    let proto = if plan.udp() { "udp" } else { "tcp" };
     for (addr, base) in candidates(plan, lease.port, &lease.srflx) {
         let c = match base {
-            None => Candidate::host(addr, proto),
-            Some(base) => Candidate::server_reflexive(addr, base, proto),
+            None => Candidate::host(addr, "udp"),
+            Some(base) => Candidate::server_reflexive(addr, base, "udp"),
         };
         if let Ok(c) = c {
             rtc.add_local_candidate(c);
@@ -142,9 +141,7 @@ async fn run(
             match rtc.poll_output() {
                 Ok(Output::Timeout(at)) => break at,
                 Ok(Output::Transmit(x)) => {
-                    if let Some(socket) = &lease.socket {
-                        let _ = socket.send_to(&x.contents, x.destination).await;
-                    }
+                    let _ = lease.socket.send_to(&x.contents, x.destination).await;
                 }
                 Ok(Output::Event(e)) => match event(&mut rtc, &mut t, &*hooks, hello.as_deref(), e) {
                     Step::Go => {}
@@ -182,9 +179,7 @@ async fn run(
     rtc.disconnect();
     // One last poll puts the goodbye on the wire before the socket is let go.
     while let Ok(Output::Transmit(x)) = rtc.poll_output() {
-        if let Some(socket) = &lease.socket {
-            let _ = socket.send_to(&x.contents, x.destination).await;
-        }
+        let _ = lease.socket.send_to(&x.contents, x.destination).await;
     }
 }
 

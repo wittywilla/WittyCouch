@@ -21,12 +21,37 @@ pub struct Fail {
     pub retry_after: Option<u32>,
     /// One more field for the page, such as `needPair`.
     pub flag: Option<&'static str>,
+    /// A problem with a code, a title and a fix of its own, where the status alone says too little.
+    pub named: Option<Named>,
+}
+
+/// The code, title and fix of a refusal that has its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Named {
+    /// The problem's code.
+    pub code: &'static str,
+    /// Its title.
+    pub title: &'static str,
+    /// What can be done about it.
+    pub fix: &'static str,
 }
 
 impl Fail {
     /// A refusal with a status and its message.
     pub fn new(status: u16, message: impl Into<String>) -> Self {
-        Self { status, message: message.into(), retry_after: None, flag: None }
+        Self { status, message: message.into(), retry_after: None, flag: None, named: None }
+    }
+
+    /// Playing in the page needs the UDP port the host grants, and this server doesn't grant it.
+    pub fn udp_not_granted() -> Self {
+        Self {
+            named: Some(Named {
+                code: "udp-not-granted",
+                title: "Playing in the page isn't allowed on this server",
+                fix: "The server's owner can allow it in the module's permissions.",
+            }),
+            ..Self::new(409, "It needs UDP port 46800 (46801 for game rigs).")
+        }
     }
 
     /// Adds a `true` field to the answer.
@@ -37,6 +62,9 @@ impl Fail {
 
     /// The problem it stands for.
     pub fn problem(&self) -> Problem {
+        if let Some(n) = self.named {
+            return Problem::new(self.status, n.code, n.title, self.message.clone()).fix(n.fix);
+        }
         let title = match self.status {
             400 => "That can't be done as asked",
             401 => "Sign in first",
