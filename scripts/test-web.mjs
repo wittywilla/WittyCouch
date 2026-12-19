@@ -85,14 +85,14 @@ test('src/witty.js is the SDK bridge, with params and close', () => {
   assert.ok(/params:\s*hello\.params/.test(bridge) && /ask\('close'/.test(bridge))
 })
 
-test('the commands screens.json runs call routes api.json has, with the placeholders their paths need', () => {
+test('the commands screens.json declares are the ones the module answers, each named for this module', () => {
+  const rust = readFileSync(join(root, 'crates/wittycouch/src/sources.rs'), 'utf8')
+  const answered = [...rust.matchAll(/CMD_\w+: &str = "(wittycouch:[\w.]+)"/g)].map((m) => m[1])
   for (const c of screens.commands) {
-    const r = operations.get(c.call)
-    assert.ok(r, `${c.op} calls ${c.call}`)
-    assert.ok(c.op.startsWith('wittycouch.'))
-    for (const p of r.path.matchAll(/\{(\w+)\}/g)) assert.equal(p[1], 'id', `${c.op}: the page gives the PC as id`)
+    assert.ok(c.op.startsWith('wittycouch:'), c.op)
+    assert.ok(c.label && c.description, `${c.op} says what it does`)
   }
-  assert.deepEqual(screens.commands.map((c) => c.call).sort(), ['couchAddHost', 'couchAppsRefresh', 'couchPair', 'couchPairCancel', 'couchQuit', 'couchRemoveHost', 'couchWake'])
+  assert.deepEqual(screens.commands.map((c) => c.op).sort(), answered.sort())
 })
 
 test('the screens name views and pages that exist, and the play page is the fullscreen one', () => {
