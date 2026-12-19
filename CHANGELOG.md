@@ -14,6 +14,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 ### Changed
 
 - **One player for WittyCouch and WittyRigs.** The player and the session code are in `web/player`, which WittyRigs builds from this repository at a pinned commit instead of keeping a copy.
+- **On WittyModule `sdk/witty-0.10` 3d84495.** Page commands answer with the SDK's typed `Answer` (`Answer::refresh()`, `Answer::errors(..)`) instead of a hand-built JSON map.
 - New routes `GET /start` and `DELETE /start`: what a game on its way is waiting for, and giving it up.
 
 ## 0.6.0

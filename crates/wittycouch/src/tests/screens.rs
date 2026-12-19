@@ -189,7 +189,8 @@ fn each_platform_is_told_where_to_get_its_client_app() {
 
 #[test]
 fn a_command_answers_with_an_answer_never_nothing() {
-    use crate::commands::{errors, refresh};
-    assert_eq!(serde_json::to_value(refresh()).unwrap(), json!({"refresh": true}));
-    assert_eq!(serde_json::to_value(errors("address", "Nothing answered")).unwrap(), json!({"errors": {"address": "Nothing answered"}}));
+    let refresh = serde_json::to_value(witty::Answer::refresh()).unwrap();
+    assert_eq!(refresh["refresh"], true);
+    let errors = serde_json::to_value(witty::Answer::errors([("address", "Nothing answered")])).unwrap();
+    assert_eq!(errors["errors"], json!({"address": "Nothing answered"}));
 }

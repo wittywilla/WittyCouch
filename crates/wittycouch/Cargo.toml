@@ -18,7 +18,7 @@ serde_json = "1"
 sha2 = "0.10"
 str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
 tokio = { version = "1", features = ["macros", "rt", "sync", "time", "net", "io-util", "fs"] }
-witty = { git = "https://github.com/wittywilla/WittyModule", rev = "3c0665c964ab24c7511c884d9f9500e75aa5cfb1" }
+witty = { git = "https://github.com/wittywilla/WittyModule", rev = "3d844958b591980be2765347568d422dd0e3b8c4" }
 wittycouch-gamestream = { path = "../wittycouch-gamestream" }
 wittycouch-host = { git = "https://github.com/wittywilla/WittyCouchHost", rev = "35baf611c2bc20ef68300915d01a90b9b5f3fa33" }
 
