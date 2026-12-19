@@ -36,7 +36,7 @@ mod streams;
 #[cfg(test)]
 mod tests;
 
-use wittycouch::{play, relay};
+use wittycouch::{play, relay, starts};
 
 // One thread is enough for work that is mostly waiting, and it keeps the module small.
 #[tokio::main(flavor = "current_thread")]
