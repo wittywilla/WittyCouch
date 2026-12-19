@@ -232,8 +232,11 @@ fn settings_have_their_defaults_and_ranges() {
     assert_eq!(v("access", json!("nobody")).access, Access::Adults);
     assert_eq!(v("maxStreams", json!(99)).max_streams, 16);
     assert_eq!(v("maxStreams", json!(0)).max_streams, 2);
-    assert_eq!(v("maxStreams", json!("3")).max_streams, 3);
-    assert!(!v("private", json!(false)).private && !v("internet", json!("0")).internet && v("customPorts", json!(true)).custom_ports);
+    assert_eq!(v("maxStreams", json!(3)).max_streams, 3);
+    // Only the declared types count: text where a number or yes/no belongs is not set.
+    assert_eq!(v("maxStreams", json!("3")).max_streams, 2);
+    assert!(v("internet", json!("0")).internet, "text isn't a yes/no");
+    assert!(!v("private", json!(false)).private && !v("internet", json!(false)).internet && v("customPorts", json!(true)).custom_ports);
     assert_eq!(v("stun", json!("stun:a.example:3478, b.example")).stun_servers(), ["stun:a.example:3478", "b.example"]);
 }
 

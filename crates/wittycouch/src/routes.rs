@@ -79,7 +79,7 @@ async fn gate(cx: &Cx) -> Res<(Arc<App>, Who, Settings)> {
 }
 
 fn reply<T: Serialize>(status: u16, v: &T) -> Response {
-    let body = serde_json::to_vec(v).unwrap_or_else(|_| br#"{"error":"the answer could not be written"}"#.to_vec());
+    let body = serde_json::to_vec(v).unwrap_or_else(|_| br#"{"title":"The answer couldn't be written","status":500}"#.to_vec());
     let mut r = (StatusCode::from_u16(status).unwrap_or(StatusCode::OK), body).into_response();
     r.headers_mut().insert(header::CONTENT_TYPE, "application/json; charset=utf-8".parse().expect("a header value"));
     r.headers_mut().insert(header::CACHE_CONTROL, "no-store".parse().expect("a header value"));

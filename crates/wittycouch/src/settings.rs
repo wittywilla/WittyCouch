@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The settings an administrator leaves (settings.json), read from the host's answer with 0.9's
-//! defaults, and who they let in.
+//! The settings an administrator leaves (settings.json), read from the host's answer as the types
+//! settings.json declares, and who they let in.
 
 use crate::play::PlayRequest;
 use serde_json::Value;
@@ -73,25 +73,19 @@ impl Default for Settings {
     }
 }
 
-/// A setting's value as text, whatever type it was written as (0.9 stored everything as text).
+/// A text setting; anything else counts as not set.
 fn text(v: &Value) -> Option<String> {
-    match v {
-        Value::String(s) => Some(s.clone()),
-        Value::Number(n) => n.as_i64().map(|n| n.to_string()).or_else(|| n.as_f64().map(|f| (f as i64).to_string())),
-        Value::Bool(b) => Some(if *b { "1" } else { "0" }.into()),
-        _ => None,
-    }
+    v.as_str().map(str::to_owned)
 }
 
+/// A yes/no setting, or `def` when it isn't a boolean.
 fn on(values: &BTreeMap<String, Value>, key: &str, def: bool) -> bool {
-    match values.get(key).and_then(text) {
-        Some(s) => matches!(s.to_lowercase().as_str(), "1" | "true"),
-        None => def,
-    }
+    values.get(key).and_then(Value::as_bool).unwrap_or(def)
 }
 
+/// A whole-number setting, or `def` when it isn't one.
 fn num(values: &BTreeMap<String, Value>, key: &str, def: i64) -> i64 {
-    values.get(key).and_then(text).and_then(|s| s.trim().parse().ok()).unwrap_or(def)
+    values.get(key).and_then(Value::as_i64).unwrap_or(def)
 }
 
 impl Settings {

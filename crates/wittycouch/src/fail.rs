@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! What a route answers when it refuses. The body is the host's problem document with, as in 0.9,
-//! an `error` field holding the same words, so a page that reads either finds the message.
+//! What a route answers when it refuses: the host's problem document.
 
 use serde_json::{Value, json};
 use witty::{
@@ -83,7 +82,6 @@ impl Fail {
     pub fn body(&self) -> Value {
         let mut v = serde_json::to_value(self.problem()).unwrap_or_else(|_| json!({}));
         if let Some(o) = v.as_object_mut() {
-            o.insert("error".into(), json!(self.message));
             if let Some(f) = self.flag {
                 o.insert(f.into(), json!(true));
             }
