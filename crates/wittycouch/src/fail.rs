@@ -81,10 +81,10 @@ impl Fail {
     /// The body as it is written.
     pub fn body(&self) -> Value {
         let mut v = serde_json::to_value(self.problem()).unwrap_or_else(|_| json!({}));
-        if let Some(o) = v.as_object_mut() {
-            if let Some(f) = self.flag {
-                o.insert(f.into(), json!(true));
-            }
+        if let Some(o) = v.as_object_mut()
+            && let Some(f) = self.flag
+        {
+            o.insert(f.into(), json!(true));
         }
         v
     }

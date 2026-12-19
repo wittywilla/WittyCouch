@@ -76,6 +76,7 @@ fn every_command_is_a_ui_command_the_module_registers() {
         "/hosts/{id}/apps/{app}/play",
         "/hosts/{id}/wake",
         "/hosts/{id}/quit",
+        "/start",
         "/sessions/{sid}",
         "/sessions/{sid}/webrtc",
     ] {

@@ -558,8 +558,8 @@
     "/hosts/{id}/apps/{app}/play": {
       "post": {
         "operationId": "couchPlay",
-        "summary": "Starts a game and its stream.",
-        "description": "One stream a person; starting another ends the last. The sizes are kept to what a stream can be: 640 to 3840 wide, 360 to 2160 high, 24 to 120 frames a second, 1 to 150 Mbps.",
+        "summary": "Starts a game and its stream, waking the PC first if it is asleep.",
+        "description": "One stream a person; starting another ends the last. The sizes are kept to what a stream can be: 640 to 3840 wide, 360 to 2160 high, 24 to 120 frames a second, 1 to 150 Mbps. A PC that doesn't answer is sent a wake-up signal and waited for (up to two minutes); GET /start says how far it is, DELETE /start gives up.",
         "x-witty-auth": "user",
         "parameters": [
           {
@@ -963,6 +963,88 @@
           }
         }
       }
+    },
+    "/start": {
+      "get": {
+        "operationId": "couchStarting",
+        "summary": "What this person's game is waiting for.",
+        "description": "While a game is on its way: waking the PC, then starting. Nothing when there is none.",
+        "x-witty-auth": "user",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Starting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "couchStartCancel",
+        "summary": "Gives up the game that is on its way.",
+        "description": "Stops waiting for a PC that was sent a wake-up signal.",
+        "x-witty-auth": "user",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1014,6 +1096,9 @@
           },
           "note": {
             "type": "string"
+          },
+          "cancelled": {
+            "type": "boolean"
           }
         }
       },
@@ -1244,6 +1329,23 @@
           "sdp": {
             "type": "string",
             "maxLength": 262144
+          }
+        }
+      },
+      "Starting": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "waking",
+              "starting",
+              null
+            ],
+            "description": "Null when no game is on its way."
           }
         }
       }

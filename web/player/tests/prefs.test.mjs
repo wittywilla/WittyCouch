@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BITRATE, choose, defaultBitrate, FPS, HEIGHTS, suitedPrefs, toSettings, widthFor } from '../src/prefs.ts'
+import { BITRATE, choose, defaultBitrate, FPS, HEIGHTS, suitedPrefs, toSettings, widthFor } from '../prefs.ts'
 
 test('with nothing chosen the choice suits the screen, up to 1080 at 60', () => {
   assert.deepEqual(suitedPrefs(1080, 1), { height: 1080, fps: 60, bitrate: 20000 })

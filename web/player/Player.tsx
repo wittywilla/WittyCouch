@@ -3,17 +3,23 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { buttonMessage, keyMessage, moveMessage, padMessage, Pads, positionMessage, scrollMessage, TOUCH_BUTTONS, vkFor } from './input.ts'
 import { END_REASONS, HEIGHTS, choose, defaultBitrate, suitedPrefs, toSettings, widthFor, type Prefs } from './prefs.ts'
-import type { CouchHost } from './host.ts'
+import { Reconnector, START_LIMIT, type Link, type Verdict } from './session.ts'
+import { describe, readStats, type Counters, type Sample } from './stats.ts'
+import { advance, ladder, start as startQuality, type Level, type Quality } from './quality.ts'
+import type { PlayerHost, StartPhase, StreamRequest } from './host.ts'
 import './player.css'
 
 // TV mode (the server marks it on <html>) shows no computer keys: TV-MODE.md.
 const onTv = () => document.documentElement.classList.contains('tv-mode')
 
-// The player: a stream from a PC, in the page. It holds no game logic and knows no server: the
-// page around it provides the module's routes through CouchHost (host.ts). The stream arrives
-// over ordinary WebRTC from the module's relay.
+/** A stream that is gone for good (the module says 404) isn't worth joining again. */
+const verdict = (e: unknown): Verdict => ((e as { problem?: { status?: number } })?.problem?.status === 404 ? 'gone' : 'again')
 
-export default function CouchPlayer({ host }: { host: CouchHost }) {
+// The player: a stream from a PC, in the page. It holds no game logic and knows no server: the
+// page around it provides the module's routes through PlayerHost (host.ts). The stream arrives
+// over ordinary WebRTC from the module's relay. WittyCouch and WittyRigs play with this one player.
+
+export default function Player({ host }: { host: PlayerHost }) {
   const video = useRef<HTMLVideoElement | null>(null)
   const pcRef = useRef<RTCPeerConnection | null>(null)
   const inputRef = useRef<RTCDataChannel | null>(null)
@@ -21,8 +27,13 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
   const sidRef = useRef('')
   const padsRef = useRef<Pads | null>(null)
   const gone = useRef(false) // the page has left, though a start may still be on its way
+  const reconRef = useRef<Reconnector | null>(null)
+  const everUp = useRef(false) // the first connection of this stream was made
   const [phase, setPhase] = useState<'choose' | 'starting' | 'playing' | 'ended'>('choose')
   const [message, setMessage] = useState('')
+  const [waiting, setWaiting] = useState<StartPhase>(null)
+  const [link, setLink] = useState<Link>({ state: 'idle' })
+  const [note, setNote] = useState('')
   const [menu, setMenu] = useState(false)
   const [muted, setMuted] = useState(false)
   const [captured, setCaptured] = useState(false)
@@ -30,6 +41,17 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
   const [poor, setPoor] = useState(false)
   const [touchPad, setTouchPad] = useState(() => matchMedia('(pointer: coarse)').matches)
   const [prefs, setPrefs] = useState<Prefs>(suitedPrefs)
+  const [showStats, setShowStats] = useState(false)
+  const [auto, setAuto] = useState(true)
+  const [sample, setSample] = useState<Sample | null>(null)
+  const [lowered, setLowered] = useState<Level | null>(null)
+  const autoRef = useRef(true)
+  const showRef = useRef(false)
+  useEffect(() => { autoRef.current = auto; showRef.current = showStats }, [auto, showStats])
+  // What the person chose is the best the stream may be; the levels below it are what quality steps through.
+  const levels = useRef<Level[]>([])
+  const quality = useRef<Quality>(startQuality())
+  const counters = useRef<Counters | null>(null)
   // What the person chose before is the module's to keep (their own settings), read once the page is up.
   useEffect(() => {
     let live = true
@@ -44,6 +66,8 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
   }, [])
 
   const hangUp = useCallback(() => {
+    reconRef.current?.stop()
+    reconRef.current = null
     padsRef.current?.stop()
     padsRef.current = null
     pcRef.current?.close()
@@ -52,34 +76,67 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
   }, [])
 
+  /** The stream is over for this page: says why, and offers another go. */
+  const finish = (why: string) => {
+    const sid = sidRef.current
+    hangUp()
+    if (sid) void host.end(sid, false).catch(() => {})
+    setLink({ state: 'idle' })
+    setNote('')
+    if (gone.current) return
+    setMessage(why)
+    setPhase('ended')
+  }
+
+  /** The size and rate asked of the PC: the width follows this screen's shape, on an even number, as encoders need. */
+  const requestFor = (l: Level): StreamRequest => ({
+    width: widthFor(l.height, window.screen?.width || 16, window.screen?.height || 9), height: l.height, fps: l.fps, bitrate: l.bitrate,
+  })
+
   const begin = async () => {
     setPhase('starting')
-    setMessage('Starting the game on the PC. This can take a little while…')
+    setWaiting(null)
+    setMessage('')
     void host.keep(toSettings(prefs)).catch(() => {})
+    const chosen: Level = { height: prefs.height, fps: prefs.fps, bitrate: prefs.bitrate }
+    levels.current = ladder(chosen)
+    quality.current = startQuality()
+    counters.current = null
+    everUp.current = false
+    setLowered(null)
+    setSample(null)
+    setLink({ state: 'idle' })
+    // A PC that is asleep is woken and waited for: the module says which it is doing.
+    const ask = window.setInterval(() => { host.starting().then((p) => { if (!gone.current) setWaiting(p) }, () => {}) }, 1500)
+    let limit = 0
     let sid = ''
     try {
-      // Width follows this screen's shape, on an even number, as encoders need.
-      const width = widthFor(prefs.height, window.screen?.width || 16, window.screen?.height || 9)
-      const info = await host.start({ width, height: prefs.height, fps: prefs.fps, bitrate: prefs.bitrate })
+      const late = new Promise<never>((_, no) => { limit = window.setTimeout(() => no(new Error('The PC took too long to start the game. Try again.')), START_LIMIT) })
+      const info = await Promise.race([host.start(requestFor(chosen)), late])
       sid = info.id
       sidRef.current = sid
       await connect(sid)
     } catch (e: any) {
       // Nothing can reach a stream with no page to show it, so it's ended here.
-      hangUp()
-      if (sid) void host.end(sid, false).catch(() => {})
-      if (gone.current) return
-      setMessage(e?.message || 'The stream couldn\'t start.')
-      setPhase('ended')
+      if (!sid) void host.cancelStart().catch(() => {})
+      if (gone.current) { hangUp(); if (sid) void host.end(sid, false).catch(() => {}); return }
+      finish(e?.message || 'The stream couldn\'t start.')
+    } finally {
+      clearInterval(ask)
+      clearTimeout(limit)
     }
   }
 
+  /** Joins a stream: offers, takes the answer. Again for the same stream after a drop, as the game goes on. */
   const connect = async (sid: string) => {
     // Stopped when the page leaves mid-way: begin ends the stream.
     const stillHere = () => { if (gone.current) throw new Error('left') }
     stillHere()
     // Tracks from an earlier try have ended, and would leave the picture black.
     if (video.current) video.current.srcObject = null
+    const old = pcRef.current
+    pcRef.current = null
+    old?.close()
     const pc = new RTCPeerConnection()
     pcRef.current = pc
     pc.addTransceiver('video', { direction: 'recvonly' })
@@ -92,11 +149,7 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
       try { m = JSON.parse(e.data) } catch { return }
       if (m.type === 'rumble') padsRef.current?.rumble(m.controller, m.low, m.high)
       else if (m.type === 'status') setPoor(!!m.poor)
-      else if (m.type === 'terminated') {
-        setMessage(END_REASONS[m.code] || `The stream ended (${m.code}).`)
-        hangUp()
-        setPhase('ended')
-      }
+      else if (m.type === 'terminated') finish(END_REASONS[m.code] || `The stream ended (${m.code}).`)
     }
     pc.ontrack = (e) => {
       const v = video.current
@@ -115,13 +168,21 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
       })
     }
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'connected') {
+      if (pcRef.current !== pc) return // an earlier connection, closed on purpose
+      const s = pc.connectionState
+      if (s === 'connected') {
+        everUp.current = true
+        counters.current = null
         setPhase('playing')
         setMessage('')
-      } else if (pc.connectionState === 'failed') {
-        setMessage('The stream couldn\'t reach this device. If you\'re away from home, the server\'s UDP port may need opening: see the guide.')
-        hangUp()
-        setPhase('ended')
+        setNote('')
+        reconRef.current?.connected()
+      } else if (s === 'disconnected') {
+        reconRef.current?.disconnected()
+      } else if (s === 'failed') {
+        // Before the first picture it is a way that doesn't work. After it, it is a drop, and the game is still there.
+        if (everUp.current) reconRef.current?.failed()
+        else finish('The stream couldn\'t reach this device. If you\'re away from home, the server\'s UDP port may need opening: see the guide.')
       }
     }
     const offer = await pc.createOffer()
@@ -136,10 +197,64 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
     stillHere()
     await pc.setRemoteDescription({ type: 'answer', sdp: answer })
     stillHere()
-    const pads = new Pads(send, () => setMenu((m) => !m), setPadCount)
-    padsRef.current = pads
-    pads.start()
+    if (!padsRef.current) {
+      const pads = new Pads(send, () => setMenu((m) => !m), setPadCount)
+      padsRef.current = pads
+      pads.start()
+    }
+    // From the first answer on, a drop is joined again, in view.
+    if (!reconRef.current) {
+      reconRef.current = new Reconnector(() => connect(sidRef.current), verdict, (l) => {
+        setLink(l)
+        if (l.state === 'lost') finish(l.message)
+      })
+    }
   }
+
+  /** Starts the stream again at another level (the game keeps running on the PC), as the connection asks. */
+  const restartAt = async (l: Level, why: string) => {
+    setNote(why)
+    setLowered(l === levels.current[0] ? null : l)
+    reconRef.current?.stop()
+    reconRef.current = null
+    const old = pcRef.current
+    pcRef.current = null
+    old?.close()
+    try {
+      // The module ends the last stream of a person when another starts, and picks the game up where it is.
+      const info = await host.start(requestFor(l))
+      sidRef.current = info.id
+      await connect(info.id)
+    } catch (e: any) {
+      if (!gone.current) finish(e?.message || 'The stream couldn\'t be restarted.')
+    }
+  }
+
+  // What the connection is doing, about every second: for the overlay, and for the quality to follow.
+  useEffect(() => {
+    if (phase !== 'playing') return
+    let busy = false
+    const timer = window.setInterval(async () => {
+      const pc = pcRef.current
+      if (!pc || busy || pc.connectionState !== 'connected' || (!autoRef.current && !showRef.current)) return
+      busy = true
+      try {
+        const { sample: s, counters: c } = readStats(await pc.getStats(), counters.current, performance.now())
+        if (pcRef.current !== pc) return
+        counters.current = c
+        if (!s) return
+        setSample(s)
+        if (!autoRef.current || levels.current.length < 2) return
+        const out = advance(quality.current, s, levels.current, levels.current[0].fps)
+        quality.current = out.q
+        if (out.change) {
+          const l = levels.current[out.q.level]
+          void restartAt(l, out.change === 'down' ? 'The connection is struggling: lowering the quality…' : 'The connection is steady: raising the quality…')
+        }
+      } catch { /* a connection that is closing has nothing to say */ } finally { busy = false }
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [phase])
 
   useEffect(() => {
     gone.current = false
@@ -169,6 +284,11 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
       if (e.ctrlKey && e.altKey && e.shiftKey && e.code === 'KeyM') {
         e.preventDefault()
         if (down) setMenu((m) => !m)
+        return
+      }
+      if (e.ctrlKey && e.altKey && e.shiftKey && e.code === 'KeyS') {
+        e.preventDefault()
+        if (down) setShowStats((v) => !v)
         return
       }
       if (menu || !captured) return
@@ -306,8 +426,9 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
       {/* Starting can take up to two minutes (the PC waking a game): a way back, by keyboard and remote too. */}
       {phase === 'starting' && (
         <div className="ml-panel" role="status">
-          <p>{message}</p>
-          <div className="ml-row"><button className="ml-btn" autoFocus onClick={() => { gone.current = true; void leave(false) }}>Cancel</button></div>
+          <p>{waiting === 'waking' ? 'Waking the PC…' : 'Starting…'}</p>
+          <p className="ml-note">{waiting === 'waking' ? 'It was asleep. This usually takes under a minute.' : 'The game is starting on the PC. This can take a little while.'}</p>
+          <div className="ml-row"><button className="ml-btn" autoFocus onClick={() => { gone.current = true; void host.cancelStart().catch(() => {}).finally(() => leave(false)) }}>Cancel</button></div>
         </div>
       )}
       {phase === 'ended' && (
@@ -323,7 +444,20 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
       {phase === 'playing' && !captured && !menu && !touchPad && (
         <div className="ml-hint">{!onTv() && <>Click the picture for keyboard and mouse. <kbd>Esc</kbd> gives them back. </>}{padCount > 0 ? `${padCount} controller${padCount > 1 ? 's' : ''} connected.` : 'A controller works as soon as you press a button on it.'}</div>
       )}
-      {poor && phase === 'playing' && <div className="ml-poor" role="status">The connection is struggling. Lower the quality if this keeps up.</div>}
+      {phase === 'playing' && link.state === 'reconnecting' && (
+        <div className="ml-poor ml-banner" role="status">
+          <span>The connection dropped. Joining the game again (try {link.attempt} of {link.of})…</span>
+          <button className="ml-btn" onClick={() => leave(false)}>Leave</button>
+        </div>
+      )}
+      {phase === 'playing' && link.state !== 'reconnecting' && note && <div className="ml-poor" role="status">{note}</div>}
+      {poor && phase === 'playing' && link.state !== 'reconnecting' && !note && <div className="ml-poor" role="status">{auto ? 'The connection is struggling.' : 'The connection is struggling. Lower the quality if this keeps up.'}</div>}
+      {phase === 'playing' && showStats && (
+        <div className="ml-stats" role="group" aria-label="Connection statistics">
+          {sample ? describe(sample).map((t, i) => <span key={i}>{t}</span>) : <span>Measuring…</span>}
+          {lowered && <span>Lowered to {lowered.height}p, {(lowered.bitrate / 1000).toFixed(0)} Mbps</span>}
+        </div>
+      )}
       {phase === 'playing' && !captured && <button className="ml-menu-btn" onClick={() => setMenu(!menu)} aria-expanded={menu}>Menu</button>}
 
       {phase === 'playing' && touchPad && !menu && (
@@ -346,6 +480,8 @@ export default function CouchPlayer({ host }: { host: CouchHost }) {
           <h1>{host.title}</h1>
           <p className="ml-note">{onTv() ? 'Hold Start, Back and both shoulders to open this.' : <>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, or hold Start, Back and both shoulders, to open this.</>}</p>
           <button className="ml-btn primary" autoFocus onClick={() => setMenu(false)}>Back to the game</button>
+          <button className="ml-btn" aria-pressed={showStats} onClick={() => setShowStats(!showStats)}>{showStats ? 'Hide' : 'Show'} the connection stats</button>
+          <button className="ml-btn" aria-pressed={auto} onClick={() => setAuto(!auto)}>Automatic quality: {auto ? 'on' : 'off'}</button>
           <button className="ml-btn" onClick={() => { setTouchPad(!touchPad); setMenu(false) }}>{touchPad ? 'Hide' : 'Show'} the on-screen controller</button>
           <button className="ml-btn" onClick={() => leave(false)}>Leave it running on the PC</button>
           <button className="ml-btn danger" onClick={() => leave(true)}>Close the game</button>

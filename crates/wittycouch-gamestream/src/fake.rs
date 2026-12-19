@@ -76,6 +76,8 @@ pub struct Settings {
     pub web_user: String,
     /// The web interface's password.
     pub web_pass: String,
+    /// Asleep: connections are let in and dropped at once, as a PC that doesn't answer.
+    pub asleep: bool,
 }
 
 struct Pairing {
@@ -169,6 +171,7 @@ impl Sunshine {
             not_image: false,
             web_user: "admin".into(),
             web_pass: "secret".into(),
+            asleep: false,
         };
         let shared = Arc::new(Shared {
             settings: Mutex::new(settings),
@@ -368,6 +371,9 @@ fn tls_config(sh: &Shared) -> rustls::ServerConfig {
 async fn accept(l: TcpListener, sh: Arc<Shared>, tls: Option<Arc<rustls::ServerConfig>>, kind: Kind) {
     loop {
         let Ok((s, _)) = l.accept().await else { return };
+        if lock(&sh.settings).asleep {
+            continue;
+        }
         let (sh, tls) = (sh.clone(), tls.clone());
         tokio::spawn(async move {
             match tls {

@@ -4,7 +4,7 @@
 // ranges are in crates/wittycouch/src/relay/input.rs, which checks them again).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Pads, buttonMessage, keyMessage, moveMessage, padMessage, positionMessage, readPad, scrollMessage, TOUCH_BUTTONS, vkFor } from '../src/input.ts'
+import { Pads, buttonMessage, keyMessage, moveMessage, padMessage, positionMessage, readPad, scrollMessage, TOUCH_BUTTONS, vkFor } from '../input.ts'
 
 const bytes = (u) => [...u]
 const none = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false }

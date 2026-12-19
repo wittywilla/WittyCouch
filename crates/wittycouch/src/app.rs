@@ -18,6 +18,7 @@
 use crate::{
     fail::{Fail, Res},
     relay::{Launcher, Session, Transports},
+    starts::{Starts, Wait},
     settings::{Settings, Who},
     store::{PcHost, Store},
 };
@@ -64,6 +65,8 @@ pub struct Tuning {
     pub loopback_media: bool,
     /// How long a PC sent a wake-up signal is waited for before its page offers to send it again.
     pub wake_late: Duration,
+    /// How often a PC that was woken to play is asked, and how long it is waited for.
+    pub wake_wait: Wait,
 }
 
 impl Default for Tuning {
@@ -76,6 +79,7 @@ impl Default for Tuning {
             start_limit: crate::relay::START_LIMIT,
             loopback_media: false,
             wake_late: Duration::from_secs(120),
+            wake_wait: Wait::default(),
         }
     }
 }
@@ -171,6 +175,8 @@ pub struct App {
     pub tuning: Tuning,
     /// How a stream is started.
     pub launcher: Launcher,
+    /// What each person's start is waiting for.
+    pub starts: Arc<Starts>,
     pub(crate) transports: Arc<Transports>,
     idents: Mutex<HashMap<i64, Arc<Identity>>>,
     id_lock: tokio::sync::Mutex<()>,
@@ -185,6 +191,7 @@ impl App {
             store,
             tuning,
             launcher,
+            starts: Arc::new(Starts::default()),
             transports: Arc::new(Transports::default()),
             idents: Mutex::new(HashMap::new()),
             id_lock: tokio::sync::Mutex::new(()),

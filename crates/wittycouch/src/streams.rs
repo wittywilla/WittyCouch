@@ -10,6 +10,7 @@ use crate::{
     play::{Clean, PlayRequest, clean_session_url, resolve_allowed},
     relay::{MediaPlan, Options, Session},
     settings::{Settings, Who},
+    starts::{Start, Waited},
 };
 use serde::Serialize;
 use std::{net::IpAddr, sync::Arc, time::Duration};
@@ -32,6 +33,18 @@ pub fn start_error(who: &Who, err: &Error) -> Fail {
         ),
         Error::Status { message, .. } => Fail::new(502, format!("The PC couldn't start it. {message}")),
         _ => Fail::new(502, connect_message(who, err)),
+    }
+}
+
+/// Why a PC that was woken for a game didn't get as far as starting it.
+pub fn waited_error(who: &Who, w: Waited) -> Fail {
+    match w {
+        Waited::Cancelled => Fail::new(409, "Starting was cancelled.").with_flag("cancelled"),
+        Waited::TimedOut => {
+            Fail::new(502, "The PC didn't wake up in time. Check that Wake-on-LAN is on for it in its settings, then try again.")
+                .with_flag("wakeTimedOut")
+        }
+        Waited::Failed(e) => start_error(who, &e),
     }
 }
 
@@ -108,7 +121,6 @@ impl App {
         set: &Settings,
         client: Client,
         app_id: i64,
-        title: &str,
         q: Clean,
         host_id: i64,
     ) -> Res<Arc<Streaming>> {
@@ -124,8 +136,11 @@ impl App {
             }
             st.starting.insert(who.id);
         }
-        let r = self.start_stream_inner(who, set, client, app_id, title, q, host_id).await;
+        // Held until the person is no longer counted as starting, so a cancel can be followed by a start.
+        let start = self.starts.begin(who.id);
+        let r = self.start_stream_inner(who, set, client, app_id, q, host_id, &start).await;
         self.st().starting.remove(&who.id);
+        drop(start);
         r
     }
 
@@ -136,11 +151,18 @@ impl App {
         set: &Settings,
         client: Client,
         app_id: i64,
-        title: &str,
         q: Clean,
         host_id: i64,
+        start: &Start,
     ) -> Res<Arc<Streaming>> {
-        let info = client.status().await.map_err(|e| start_error(who, &e))?;
+        // A PC that is asleep is woken, and waited for, rather than turned away.
+        let wake = || self.wake(who, set, &host_id.to_string()).is_ok();
+        let info = start.awake(&client, self.tuning.wake_wait, wake).await.map_err(|w| waited_error(who, w))?;
+        let apps = client.apps().await.map_err(|e| start_error(who, &e))?;
+        let title = apps.iter().find(|a| a.id == app_id).map(|a| a.title.clone()).filter(|t| !t.is_empty());
+        let Some(title) = title else {
+            return Err(Fail::new(404, "That PC doesn't offer that any more."));
+        };
         let ip = resolve_allowed(client.address(), self.policy(who, set)).await.map_err(|e| start_error(who, &e))?;
         let o = StreamOptions {
             app_id,
@@ -190,7 +212,7 @@ impl App {
         })
         .await
         .map_err(|e| Fail::new(502, e))?;
-        let st = Arc::new(Streaming { id: sid.clone(), user: who.id, host_id, title: title.into(), client, session });
+        let st = Arc::new(Streaming { id: sid.clone(), user: who.id, host_id, title, client, session });
         self.st().sessions.insert(sid.clone(), st.clone());
         if st.session.ended() {
             // Before it was listed, so nothing else would take it off.
@@ -212,12 +234,7 @@ impl App {
         let q = req.clean();
         self.attempt(who)?;
         let client = self.client(who, set, &h, true).await?;
-        let apps = client.apps().await.map_err(|e| start_error(who, &e))?;
-        let title = apps.iter().find(|a| a.id == app_id).map(|a| a.title.clone());
-        let Some(title) = title.filter(|t| !t.is_empty()) else {
-            return Err(Fail::new(404, "That PC doesn't offer that any more."));
-        };
-        let st = self.start_stream(who, set, client, app_id, &title, q, h.id).await?;
+        let st = self.start_stream(who, set, client, app_id, q, h.id).await?;
         self.forget_status(h.id);
         Ok(view_of(&st))
     }
@@ -228,6 +245,16 @@ impl App {
             Some(s) if s.user == who.id => Ok(s.clone()),
             _ => Err(Fail::new(404, "That stream has ended.")),
         }
+    }
+
+    /// GET /start: what this person's game is waiting for, if one is on its way.
+    pub fn start_progress(&self, who: &Who) -> serde_json::Value {
+        serde_json::json!({ "phase": self.starts.phase(who.id) })
+    }
+
+    /// DELETE /start: gives up the game that is on its way.
+    pub async fn start_cancel(&self, who: &Who) -> serde_json::Value {
+        serde_json::json!({ "ok": true, "cancelled": self.starts.cancel(who.id).await })
     }
 
     /// GET /sessions/{sid}

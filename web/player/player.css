@@ -35,3 +35,6 @@
 .ml-dpad .r, .ml-abxy .r { grid-area: 2 / 3; }
 .ml-dpad .d, .ml-abxy .d { grid-area: 3 / 2; }
 @media (orientation: portrait) { .ml-touch { align-items: flex-end; } .ml-dpad { display: none; } }
+.ml-banner { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
+.ml-banner .ml-btn { min-height: 32px; padding: 2px 12px; }
+.ml-stats { position: absolute; top: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: min(90vw, 560px); padding: 6px 12px; border-radius: 9px; background: rgba(0, 0, 0, .7); font: 13px/1.4 ui-monospace, monospace; pointer-events: none; }

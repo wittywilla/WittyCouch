@@ -7,7 +7,7 @@ import { addressOf } from '../src/found.ts'
 
 const bridge = (params) => {
   const calls = []
-  return { calls, hello: {}, params, call: async (op, args) => { calls.push([op, args]); return op === 'couchWebrtc' ? { sdp: 'answer' } : { id: 's1', title: 'Game' } }, close: async () => { calls.push(['close']) } }
+  return { calls, hello: {}, params, call: async (op, args) => { calls.push([op, args]); return op === 'couchWebrtc' ? { sdp: 'answer' } : op === 'couchStarting' ? { phase: 'waking' } : { id: 's1', title: 'Game' } }, close: async () => { calls.push(['close']) } }
 }
 
 test('the player is given the PC and the game it was opened for', async () => {
@@ -18,15 +18,19 @@ test('the player is given the PC and the game it was opened for', async () => {
   assert.equal(await h.answer('s1', 'offer'), 'answer')
   await h.end('s1', false)
   await h.end('s1', true)
+  assert.equal(await h.starting(), 'waking')
+  await h.cancelStart()
   h.close()
   assert.deepEqual(b.calls, [
     ['couchPlay', { path: { id: '12', app: '7' }, body: { width: 1920, height: 1080, fps: 60, bitrate: 20000 } }],
     ['couchWebrtc', { path: { sid: 's1' }, body: { sdp: 'offer' } }],
     ['couchEnd', { path: { sid: 's1' } }],
     ['couchEnd', { path: { sid: 's1' }, query: { quit: 1 } }],
+    ['couchStarting', undefined],
+    ['couchStartCancel', undefined],
     ['close'],
   ])
-  assert.deepEqual(Object.values(OPS).sort(), ['couchAddHost', 'couchEnd', 'couchFind', 'couchHosts', 'couchPlay', 'couchWebrtc'])
+  assert.deepEqual(Object.values(OPS).sort(), ['couchAddHost', 'couchEnd', 'couchFind', 'couchHosts', 'couchPlay', 'couchStartCancel', 'couchStarting', 'couchWebrtc'])
 })
 
 test('a page opened with no PC or game, or with anything else in their place, plays nothing', () => {

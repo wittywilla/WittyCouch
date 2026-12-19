@@ -3,6 +3,19 @@
 What changed in WittyCouch, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## Unreleased
+
+### What's new
+
+- **Play wakes a sleeping PC.** Playing on a PC that doesn't answer sends the wake-up signal, shows "Waking the PC…" and then "Starting…", waits up to two minutes and starts the game, with Cancel. Before, it said the PC might be asleep.
+- **A dropped connection joins the game again by itself.** The player tries the same stream again after 0.5, 1, 2, 4 and 8 seconds, shows each try, and then says clearly that it gave up and offers Try again.
+- **Connection stats, and quality that follows the connection.** The game menu (or Ctrl+Alt+Shift+S) shows the picture size, frames a second, bitrate, round trip and packets lost. When packets keep getting lost or frames come late, the bitrate and then the picture size step down; when it is steady again they step back up, never above what the person chose. The menu turns it off.
+
+### Changed
+
+- **One player for WittyCouch and WittyRigs.** The player and the session code are in `web/player`, which WittyRigs builds from this repository at a pinned commit instead of keeping a copy.
+- New routes `GET /start` and `DELETE /start`: what a game on its way is waiting for, and giving it up.
+
 ## 0.6.0
 
 ### Changed

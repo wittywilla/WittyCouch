@@ -457,6 +457,96 @@ async fn wake_needs_what_it_needs() {
     assert_eq!(code(rig.app.wake(&adult(), &rig.set, &none.id.to_string())), 409);
 }
 
+/// Waits (a little at a time) until what a person's start is waiting for is `phase`.
+async fn start_is(rig: &Rig, who: &Who, phase: &str) {
+    for _ in 0..400 {
+        if rig.app.start_progress(who)["phase"] == phase {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("never {phase}: {}", rig.app.start_progress(who));
+}
+
+/// A module whose PC was woken for a game is asked every 40 ms for up to `limit`.
+fn waking(limit: Duration) -> Rig {
+    Rig::with(Tuning { wake_wait: crate::starts::Wait { every: Duration::from_millis(40), limit }, ..tuning() })
+}
+
+#[tokio::test]
+async fn playing_on_a_sleeping_pc_wakes_it_waits_and_starts() {
+    let rig = waking(Duration::from_secs(20));
+    let f = fake_pc().await;
+    let id = rig.paired(&f, &adult()).await.to_string();
+    // The PC's hardware address is learned from its answer, which is what a wake-up needs.
+    rig.app.hosts(&adult(), &rig.set).await.unwrap();
+    assert_eq!(rig.app.start_progress(&adult())["phase"], serde_json::Value::Null, "nothing is on its way");
+    f.settings().asleep = true;
+    let (app, set, who, host) = (rig.app.clone(), rig.set.clone(), adult(), id.clone());
+    let playing = tokio::spawn(async move { app.play(&who, &set, &host, "7", Default::default()).await });
+    start_is(&rig, &adult(), "waking").await;
+    assert_eq!(rig.app.start_progress(&adult2())["phase"], serde_json::Value::Null, "it is this person's alone");
+    assert!(!playing.is_finished(), "it gave up on a sleeping PC");
+    assert_eq!(f.running(), 0, "nothing was started on a PC that was asleep");
+    f.settings().asleep = false;
+    let st = playing.await.unwrap().expect("it started once the PC answered");
+    assert_eq!((st.title.as_str(), f.running()), ("Space Game", 7));
+    assert_eq!(rig.app.start_progress(&adult())["phase"], serde_json::Value::Null, "nothing is on its way any more");
+    assert!(rig.app.session(&adult(), &st.id).is_ok());
+}
+
+#[tokio::test]
+async fn a_pc_that_does_not_wake_in_time_is_given_up_on_with_a_message() {
+    let rig = waking(Duration::from_millis(300));
+    let f = fake_pc().await;
+    let id = rig.paired(&f, &adult()).await.to_string();
+    rig.app.hosts(&adult(), &rig.set).await.unwrap();
+    f.settings().asleep = true;
+    let e = rig.app.play(&adult(), &rig.set, &id, "7", Default::default()).await.expect_err("the PC never woke");
+    assert_eq!((e.status, e.flag), (502, Some("wakeTimedOut")));
+    assert!(e.message.contains("didn't wake up in time"), "{}", e.message);
+    assert_eq!(rig.app.start_progress(&adult())["phase"], serde_json::Value::Null);
+    assert!(!rig.app.busy(), "a start that gave up is still counted");
+    // Asked again, it wakes and plays.
+    f.settings().asleep = false;
+    assert!(rig.app.play(&adult(), &rig.set, &id, "7", Default::default()).await.is_ok());
+}
+
+#[tokio::test]
+async fn a_start_that_is_waiting_for_a_pc_can_be_given_up() {
+    let rig = waking(Duration::from_secs(60));
+    let f = fake_pc().await;
+    let id = rig.paired(&f, &adult()).await.to_string();
+    rig.app.hosts(&adult(), &rig.set).await.unwrap();
+    f.settings().asleep = true;
+    let (app, set, who, host) = (rig.app.clone(), rig.set.clone(), adult(), id.clone());
+    let playing = tokio::spawn(async move { app.play(&who, &set, &host, "7", Default::default()).await });
+    start_is(&rig, &adult(), "waking").await;
+    assert_eq!(rig.app.start_cancel(&adult2()).await["cancelled"], false, "someone else's");
+    assert_eq!(rig.app.start_cancel(&adult()).await["cancelled"], true);
+    let e = playing.await.unwrap().expect_err("it was given up");
+    assert_eq!((e.status, e.flag), (409, Some("cancelled")));
+    assert_eq!(rig.app.start_cancel(&adult()).await["cancelled"], false, "nothing is left to give up");
+    // And at once, a start can follow.
+    f.settings().asleep = false;
+    assert!(rig.app.play(&adult(), &rig.set, &id, "7", Default::default()).await.is_ok());
+}
+
+#[tokio::test]
+async fn a_pc_that_cannot_be_woken_says_so_at_once() {
+    let rig = waking(Duration::from_secs(60));
+    let f = fake_pc().await;
+    // It won't name its hardware address, so there is nothing to send a wake-up signal to.
+    f.settings().mac = "00:00:00:00:00:00".into();
+    let id = rig.paired(&f, &adult()).await;
+    rig.app.hosts(&adult(), &rig.set).await.unwrap();
+    f.settings().asleep = true;
+    assert_eq!(rig.app.store.host_of(2, id).unwrap().mac, "");
+    let e = rig.app.play(&adult(), &rig.set, &id.to_string(), "7", Default::default()).await.expect_err("asleep");
+    assert_eq!((e.status, e.flag), (502, None));
+    assert!(e.message.contains("didn't answer"), "{}", e.message);
+}
+
 #[tokio::test]
 async fn pairing_can_be_cancelled_and_reported() {
     let rig = Rig::new();

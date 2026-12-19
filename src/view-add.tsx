@@ -5,7 +5,7 @@
 import { createRoot } from 'react-dom/client'
 import AddPc from './AddPc.tsx'
 import { applyTheme } from './host.ts'
-import { connect } from './witty.js'
+import { connect } from '../web/player/witty.js'
 
 const root = createRoot(document.getElementById('root') as HTMLElement)
 

@@ -5,10 +5,14 @@
   "license": "AGPL-3.0-or-later",
   "author": "WittyWilla (https://github.com/wittywilla)",
   "type": "module",
+  "exports": {
+    "./player": "./web/player/index.ts",
+    "./player/*": "./web/player/*"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "pretest": "npm run build",
-    "test": "node --experimental-strip-types --test scripts/test-web.mjs tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test scripts/test-web.mjs tests/*.test.mjs web/player/tests/*.test.mjs"
   },
   "repository": "github:wittywilla/WittyCouch",
   "devDependencies": {

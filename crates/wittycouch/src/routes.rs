@@ -224,6 +224,16 @@ async fn wake(cx: Cx, Path(id): Path<String>) -> Result<Response, Fail> {
     Ok(reply(200, &a.wake(&who, &set, &id)?))
 }
 
+async fn start_progress(cx: Cx) -> Result<Response, Fail> {
+    let who = cx.person().map(Who::of).ok_or_else(|| Fail::new(401, "Sign in first."))?;
+    Ok(reply(200, &app()?.start_progress(&who)))
+}
+
+async fn start_cancel(cx: Cx) -> Result<Response, Fail> {
+    let who = cx.person().map(Who::of).ok_or_else(|| Fail::new(401, "Sign in first."))?;
+    Ok(reply(200, &app()?.start_cancel(&who).await))
+}
+
 async fn quit(cx: Cx, Path(id): Path<String>) -> Result<Response, Fail> {
     let (a, who, set) = gate(&cx).await?;
     Ok(reply(200, &a.quit(&who, &set, &id).await?))
@@ -273,6 +283,7 @@ pub fn router() -> Router {
         .route("/hosts/{id}/apps/{app}/play", post(play))
         .route("/hosts/{id}/wake", post(wake))
         .route("/hosts/{id}/quit", post(quit))
+        .route("/start", get(start_progress).delete(start_cancel))
         .route("/sessions/{sid}", get(session).delete(end))
         .route("/sessions/{sid}/webrtc", post(webrtc))
 }

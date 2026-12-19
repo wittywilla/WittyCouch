@@ -21,7 +21,8 @@ const read = (f) => readFileSync(join(root, f), 'utf8')
 const manifest = JSON.parse(read('witty.json'))
 const api = JSON.parse(read('api.json'))
 const screens = JSON.parse(read('screens.json'))
-const sources = readdirSync(join(root, 'src')).filter((f) => /\.(tsx?|js)$/.test(f))
+// The pages' code: this module's own, and the player it shares with WittyRigs.
+const sources = ['src', 'web/player'].flatMap((d) => readdirSync(join(root, d)).filter((f) => /\.(tsx?|js)$/.test(f)).map((f) => `${d}/${f}`))
 const operations = new Map()
 for (const [path, item] of Object.entries(api.paths)) for (const [method, op] of Object.entries(item)) operations.set(op.operationId, { path, method, op })
 
@@ -61,27 +62,29 @@ test('the player\'s view asks for what a game needs, and the manifest says why f
 
 test('every route the pages call is one api.json documents, for a signed-in person', () => {
   const used = new Set()
-  for (const f of sources) for (const m of read(`src/${f}`).matchAll(/\.call(?:<[^()]*>)?\(\s*(?:'(\w+)'|OPS\.(\w+))/g)) used.add(m[1] ?? m[2])
+  for (const f of sources) for (const m of read(f).matchAll(/\.call(?:<[^()]*>)?\(\s*(?:'(\w+)'|OPS\.(\w+))/g)) used.add(m[1] ?? m[2])
+  // The player's own are named in the host it is given, and called by the shared code (web/player/host.ts).
+  for (const m of read('src/host.ts').matchAll(/\b(?:start|starting|cancelStart|webrtc|end): OPS\.(\w+)/g)) used.add(m[1])
   const ops = new Map([...read('src/host.ts').matchAll(/(\w+): '(couch\w+)'/g)].map((m) => [m[1], m[2]]))
   const names = [...used].map((n) => ops.get(n) ?? n).sort()
-  assert.deepEqual(names, ['couchAddHost', 'couchEnd', 'couchFind', 'couchPlay', 'couchWebrtc'])
+  assert.deepEqual(names, ['couchAddHost', 'couchEnd', 'couchFind', 'couchPlay', 'couchStartCancel', 'couchStarting', 'couchWebrtc'])
   for (const n of names) assert.equal(operations.get(n)?.op['x-witty-auth'], 'user', n)
   assert.ok(operations.get('couchEnd').op.parameters.some((p) => p.name === 'quit'), 'ending can quit the game')
-  assert.match(read('src/host.ts'), /quit: 1/)
+  assert.match(read('web/player/host.ts'), /quit: 1/)
 })
 
 test('the pages reach nothing but the bridge', () => {
-  for (const f of sources.filter((f) => f !== 'witty.js')) {
-    const text = read(`src/${f}`)
-    assert.ok(!/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|sessionStorage|localStorage|indexedDB|document\.cookie|createObjectURL|\.download\b|window\.open/.test(text), `src/${f} makes no request of its own`)
+  for (const f of sources.filter((f) => f !== 'web/player/witty.js')) {
+    const text = read(f)
+    assert.ok(!/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|sessionStorage|localStorage|indexedDB|document\.cookie|createObjectURL|\.download\b|window\.open/.test(text), `${f} makes no request of its own`)
   }
-  for (const f of ['add.css', 'player.css']) assert.ok(!/@import|url\(\s*["']?(?:https?:)?\/\//.test(read(`src/${f}`)), f)
+  for (const f of ['src/add.css', 'web/player/player.css']) assert.ok(!/@import|url\(\s*["']?(?:https?:)?\/\//.test(read(f)), f)
   // The stream itself is the one thing a page opens besides the bridge: WebRTC to this server.
-  assert.match(read('src/Player.tsx'), /new RTCPeerConnection\(\)/, 'no STUN or TURN server of its own is named')
+  assert.match(read('web/player/Player.tsx'), /new RTCPeerConnection\(\)/, 'no STUN or TURN server of its own is named')
 })
 
-test('src/witty.js is the SDK bridge, with params and close', () => {
-  const bridge = read('src/witty.js')
+test('web/player/witty.js is the SDK bridge, with params and close', () => {
+  const bridge = read('web/player/witty.js')
   assert.ok(/params:\s*hello\.params/.test(bridge) && /ask\('close'/.test(bridge))
 })
 
@@ -127,8 +130,8 @@ test('the play settings are each person\'s own, and the page keeps them with the
   assert.deepEqual(settings.properties.playHeight.oneOf.map((o) => o.const), [720, 1080, 1440, 2160])
   assert.deepEqual(settings.properties.playFrameRate.oneOf.map((o) => o.const), [30, 60, 90, 120])
   assert.deepEqual([settings.properties.playBitrate.minimum, settings.properties.playBitrate.maximum], [2000, 150000])
-  assert.match(read('src/host.ts'), /settings\.get\(\)/)
-  assert.match(read('src/host.ts'), /settings\.save\(/)
-  assert.match(read('src/Player.tsx'), /host\.keep\(/)
-  assert.ok(!/PREF_KEY|loadPrefs|savePrefs|localStorage/.test(read('src/Player.tsx') + read('src/prefs.ts')), 'no storage of its own')
+  assert.match(read('web/player/host.ts'), /settings\.get\(\)/)
+  assert.match(read('web/player/host.ts'), /settings\.save\(/)
+  assert.match(read('web/player/Player.tsx'), /host\.keep\(/)
+  assert.ok(!/PREF_KEY|loadPrefs|savePrefs|localStorage/.test(read('web/player/Player.tsx') + read('web/player/prefs.ts')), 'no storage of its own')
 })
