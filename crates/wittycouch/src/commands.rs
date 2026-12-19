@@ -11,10 +11,7 @@ use crate::{
     settings::Who,
 };
 use serde_json::Value;
-use witty::{
-    Answer, Cx, Problem,
-    module::CommandRequest,
-};
+use witty::{Answer, Cx, Problem, module::CommandRequest};
 
 /// The names a page's commands have, as the module registers them.
 pub const NAMES: [&str; 7] = ["host.add", "host.wake", "host.quit", "host.pair", "host.pairCancel", "host.remove", "apps.refresh"];
