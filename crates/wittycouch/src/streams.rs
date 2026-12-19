@@ -249,7 +249,7 @@ impl App {
 
     /// GET /start: what this person's game is waiting for, if one is on its way.
     pub fn start_progress(&self, who: &Who) -> serde_json::Value {
-        serde_json::json!({ "phase": self.starts.phase(who.id) })
+        self.starts.phase(who.id).map_or_else(|| serde_json::json!({}), |p| serde_json::json!({ "phase": p }))
     }
 
     /// DELETE /start: gives up the game that is on its way.

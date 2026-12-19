@@ -1336,16 +1336,12 @@
         "type": "object",
         "properties": {
           "phase": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
             "enum": [
               "waking",
-              "starting",
-              null
+              "starting"
             ],
-            "description": "Null when no game is on its way."
+            "description": "What it is waiting for; left out when no game is on its way."
           }
         }
       }
