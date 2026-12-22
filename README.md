@@ -145,6 +145,13 @@ To take a version back, run the *withdraw* workflow from the *Actions* tab. It a
 Licensed under AGPL-3.0-or-later: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 <!-- /module-kit -->
 
+<!-- witty -->
+## Releases
+
+A `v<version>` tag that matches `witty.json` builds the packages, signs them and publishes a release
+(`.github/workflows/release.yml`). The *withdraw* workflow on the *Actions* tab takes a version back.
+<!-- /witty -->
+
 ## Legal
 
 WittyCouch is an independent open-source project. It isn't associated with, sponsored by or endorsed by

@@ -200,7 +200,7 @@ async fn who_may_use_it() {
         !kid().allowed(&set) && !guest().allowed(&set) && !limited().allowed(&set),
         "kids, guests and limited accounts start without it"
     );
-    assert!(!who(0, false, "", false).allowed(&set), "nobody");
+    assert!(!who("", false, "", false).allowed(&set), "nobody");
     for u in [kid(), guest(), limited()] {
         assert_eq!(code(rig.app.hosts(&u, &set).await), 403);
         assert_eq!(code(rig.app.add(&u, &set, "192.168.1.2", "").await), 403);
@@ -271,7 +271,7 @@ async fn address_rules() {
     set.internet = false;
     let f = rig.app.add(&adult(), &set, "8.8.8.8", "").await.unwrap_err();
     assert!(f.status == 400 && f.message.contains("internet"), "internet off: {f}");
-    assert_eq!(rig.app.store.count(2), 0, "something was stored");
+    assert_eq!(rig.app.store.count("2"), 0, "something was stored");
 }
 
 #[tokio::test]
@@ -419,7 +419,7 @@ async fn adding_and_removing() {
     assert_eq!(rig.app.rename(&adult(), &rig.set, &h.id.to_string(), &"x".repeat(101)).await.unwrap_err().status, 400);
     // The list survives a restart.
     let store = Store::open(rig.dir.path()).unwrap();
-    assert_eq!(store.count(2), crate::app::HOST_LIMIT + 1);
+    assert_eq!(store.count("2"), crate::app::HOST_LIMIT + 1);
 }
 
 #[tokio::test]
@@ -445,7 +445,7 @@ async fn wake_needs_what_it_needs() {
     let id = rig.paired(&f, &adult()).await.to_string();
     // The PC's hardware address is learned from its answer.
     rig.app.hosts(&adult(), &rig.set).await.unwrap();
-    let mac = rig.app.store.host_of(2, id.parse().unwrap()).unwrap().mac;
+    let mac = rig.app.store.host_of("2", id.parse().unwrap()).unwrap().mac;
     assert_eq!(mac, f.settings().mac);
     assert!(rig.app.wake(&adult(), &rig.set, &id).unwrap()["note"].as_str().unwrap().contains("wake-up signal"));
     // At most once every ten seconds.
@@ -541,7 +541,7 @@ async fn a_pc_that_cannot_be_woken_says_so_at_once() {
     let id = rig.paired(&f, &adult()).await;
     rig.app.hosts(&adult(), &rig.set).await.unwrap();
     f.settings().asleep = true;
-    assert_eq!(rig.app.store.host_of(2, id).unwrap().mac, "");
+    assert_eq!(rig.app.store.host_of("2", id).unwrap().mac, "");
     let e = rig.app.play(&adult(), &rig.set, &id.to_string(), "7", Default::default()).await.expect_err("asleep");
     assert_eq!((e.status, e.flag), (502, None));
     assert!(e.message.contains("didn't answer"), "{}", e.message);
@@ -820,6 +820,7 @@ fn each_persons_play_settings_are_read_from_their_own_and_held_to_their_limits()
     let host = |person: &[(&str, serde_json::Value)]| witty::host::Settings {
         values: Default::default(),
         person: person.iter().map(|(k, v)| ((*k).to_owned(), v.clone())).collect(),
+        ..Default::default()
     };
     let phone = Some(Device { kind: Phone, platform: Ios });
     // The numbers a play would use for a request that says nothing.
