@@ -35,7 +35,8 @@ export default function Player({ host }: { host: PlayerHost }) {
   const [link, setLink] = useState<Link>({ state: 'idle' })
   const [note, setNote] = useState('')
   const [menu, setMenu] = useState(false)
-  const [muted, setMuted] = useState(false)
+  // Every stream starts without sound: a click on the picture, or the button, turns it on.
+  const [muted, setMuted] = useState(true)
   const [captured, setCaptured] = useState(false)
   const [padCount, setPadCount] = useState(0)
   const [poor, setPoor] = useState(false)
@@ -324,7 +325,7 @@ export default function Player({ host }: { host: PlayerHost }) {
   const capture = async () => {
     const v = video.current
     if (!v || menu) return
-    if (v.muted && muted) { v.muted = false; setMuted(false) }
+    if (muted) { v.muted = false; setMuted(false) }
     try { await (v.parentElement as HTMLElement).requestFullscreen?.() } catch { /* a phone or a frame may refuse */ }
     try {
       await (navigator as Navigator & { keyboard?: { lock?(): Promise<void> } }).keyboard?.lock?.()
@@ -396,7 +397,7 @@ export default function Player({ host }: { host: PlayerHost }) {
     // "wp-playing" stands the app's TV-style controller and arrow navigation down, as WittyPlay's player
     // does, and only while there's a game to send them to: a remote still has to reach these panels.
     <div className={'ml-root' + (phase === 'playing' && !menu ? ' wp-playing' : '')}>
-      <video ref={video} className="ml-video" autoPlay playsInline disablePictureInPicture
+      <video ref={video} className="ml-video" autoPlay playsInline muted={muted} disablePictureInPicture
         onPointerMove={onMove} onPointerDown={(e) => onPress(e, true)} onPointerUp={(e) => onPress(e, false)} onContextMenu={(e) => e.preventDefault()}
         onWheel={(e) => { if (captured) send(scrollMessage(-e.deltaY, false), true); if (captured && e.deltaX) send(scrollMessage(e.deltaX, true), true) }} />
 
@@ -459,6 +460,7 @@ export default function Player({ host }: { host: PlayerHost }) {
         </div>
       )}
       {phase === 'playing' && !captured && <button className="ml-menu-btn" onClick={() => setMenu(!menu)} aria-expanded={menu}>Menu</button>}
+      {phase === 'playing' && !captured && !menu && muted && <button className="ml-menu-btn ml-sound" onClick={() => setMuted(false)}>Turn sound on</button>}
 
       {phase === 'playing' && touchPad && !menu && (
         <div className="ml-touch">
@@ -480,6 +482,7 @@ export default function Player({ host }: { host: PlayerHost }) {
           <h1>{host.title}</h1>
           <p className="ml-note">{onTv() ? 'Hold Start, Back and both shoulders to open this.' : <>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, or hold Start, Back and both shoulders, to open this.</>}</p>
           <button className="ml-btn primary" autoFocus onClick={() => setMenu(false)}>Back to the game</button>
+          <button className="ml-btn" onClick={() => setMuted(!muted)}>{muted ? 'Turn sound on' : 'Turn sound off'}</button>
           <button className="ml-btn" aria-pressed={showStats} onClick={() => setShowStats(!showStats)}>{showStats ? 'Hide' : 'Show'} the connection stats</button>
           <button className="ml-btn" aria-pressed={auto} onClick={() => setAuto(!auto)}>Automatic quality: {auto ? 'on' : 'off'}</button>
           <button className="ml-btn" onClick={() => { setTouchPad(!touchPad); setMenu(false) }}>{touchPad ? 'Hide' : 'Show'} the on-screen controller</button>

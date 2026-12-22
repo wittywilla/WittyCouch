@@ -17,6 +17,7 @@
 .ml-hint, .ml-poor { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); max-width: 90vw; padding: 7px 14px; border-radius: 9px; background: rgba(0, 0, 0, .7); font-size: 14px; text-align: center; pointer-events: none; }
 .ml-poor { top: auto; bottom: 14px; }
 .ml-hint kbd, .ml-note kbd { padding: 0 5px; border: 1px solid #888; border-radius: 4px; font: inherit; font-size: .9em; }
+.ml-menu-btn.ml-sound { right: auto; left: 12px; }
 .ml-menu-btn { position: absolute; top: 12px; right: 12px; min-height: 36px; padding: 4px 12px; border: 0; border-radius: 8px; background: rgba(0, 0, 0, .6); color: #fff; font: inherit; cursor: pointer; }
 /* The on-screen controller: leaves the picture's middle clear, and the page behind it alone. */
 .ml-touch { position: absolute; inset: 0; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-end; padding: 10px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); user-select: none; -webkit-user-select: none; }

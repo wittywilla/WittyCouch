@@ -7,6 +7,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ### What's new
 
+- **A stream starts muted.** **Turn sound on** is on the picture and in the game menu; clicking the picture turns it on too.
 - **A settings page of its own.** Administrators open **Settings** on the Game PCs page; each setting is saved as it is changed.
 - **The desktop is behind a switch.** A PC's games list has **Show the desktop too**, off until turned on and remembered for each person. A desktop that is running is listed either way.
 - **Play wakes a sleeping PC.** Playing on a PC that doesn't answer sends the wake-up signal, shows "Waking the PC…" and then "Starting…", waits up to two minutes and starts the game, with Cancel. Before, it said the PC might be asleep.
