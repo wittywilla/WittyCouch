@@ -31,7 +31,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ### What's new
 
-- **Written again in Rust, for module API 7.** One small program per server, started when someone needs it and stopped when they don't. It links the stream library instead of running it as a second program, and sends the stream to the browser itself. Everything 0.5 did is still there: see docs/RUST-PORT.md.
+- **Written again in Rust, for module API 7.** One small program per server, started when someone needs it and stopped when they don't. It links the stream library instead of running it as a second program, and sends the stream to the browser itself. Everything 0.5 did is still there.
 - **The player and the Add a PC page are module views** (`play`, `add`), drawn inside every app that can show them. The list of PCs and each PC's page are screens every app draws.
 
 ## 0.5.0
