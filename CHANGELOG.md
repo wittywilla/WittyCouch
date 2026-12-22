@@ -7,12 +7,15 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ### What's new
 
+- **A settings page of its own.** Administrators open **Settings** on the Game PCs page; each setting is saved as it is changed.
+- **The desktop is behind a switch.** A PC's games list has **Show the desktop too**, off until turned on and remembered for each person. A desktop that is running is listed either way.
 - **Play wakes a sleeping PC.** Playing on a PC that doesn't answer sends the wake-up signal, shows "Waking the PC…" and then "Starting…", waits up to two minutes and starts the game, with Cancel. Before, it said the PC might be asleep.
 - **A dropped connection joins the game again by itself.** The player tries the same stream again after 0.5, 1, 2, 4 and 8 seconds, shows each try, and then says clearly that it gave up and offers Try again.
 - **Connection stats, and quality that follows the connection.** The game menu (or Ctrl+Alt+Shift+S) shows the picture size, frames a second, bitrate, round trip and packets lost. When packets keep getting lost or frames come late, the bitrate and then the picture size step down; when it is steady again they step back up, never above what the person chose. The menu turns it off.
 
 ### Changed
 
+- **On WittyModule `sdk/witty-0.10` 0e5b989.**
 - **One player for WittyCouch and WittyRigs.** The player and the session code are in `web/player`, which WittyRigs builds from this repository at a pinned commit instead of keeping a copy.
 - **On WittyModule `sdk/witty-0.10` 3d84495.** Page commands answer with the SDK's typed `Answer` (`Answer::refresh()`, `Answer::errors(..)`) instead of a hand-built JSON map.
 - New routes `GET /start` and `DELETE /start`: what a game on its way is waiting for, and giving it up.

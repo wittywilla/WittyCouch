@@ -9,6 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeSet,
     io,
     path::{Path, PathBuf},
     sync::Mutex,
@@ -55,6 +56,9 @@ struct Data {
     next: i64,
     #[serde(default)]
     hosts: Vec<PcHost>,
+    /// The people who asked to see a PC's desktop among its games.
+    #[serde(default)]
+    desktop: BTreeSet<i64>,
 }
 
 /// The list of every person's PCs.
@@ -178,11 +182,24 @@ impl Store {
         self.save(&d)
     }
 
-    /// Forgets every PC of a person, answering their numbers.
+    /// Whether a person asked to see a PC's desktop among its games.
+    pub fn shows_desktop(&self, user: i64) -> bool {
+        self.lock().desktop.contains(&user)
+    }
+
+    /// Keeps what a person asked about the desktop.
+    pub fn set_shows_desktop(&self, user: i64, on: bool) -> io::Result<()> {
+        let mut d = self.lock();
+        let changed = if on { d.desktop.insert(user) } else { d.desktop.remove(&user) };
+        if changed { self.save(&d) } else { Ok(()) }
+    }
+
+    /// Forgets every PC and choice of a person, answering the PCs' numbers.
     pub fn forget_user(&self, user: i64) -> io::Result<Vec<i64>> {
         let mut d = self.lock();
         let ids = d.hosts.iter().filter(|h| h.user == user).map(|h| h.id).collect();
         d.hosts.retain(|h| h.user != user);
+        d.desktop.remove(&user);
         self.save(&d)?;
         Ok(ids)
     }

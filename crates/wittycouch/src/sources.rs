@@ -31,6 +31,11 @@ pub const APPS: &str = "wittycouch.apps";
 /// Where a device gets the client app that plays a PC's games.
 pub const INSTALL: &str = "wittycouch.install";
 
+/// The administrator's settings, each row saving itself.
+pub const SETTINGS: &str = "wittycouch.settings";
+/// The page of those settings.
+pub const PAGE_SETTINGS: &str = "wittycouch-settings";
+
 /// The page of a person's PCs.
 #[cfg(test)]
 pub const PAGE_HOSTS: &str = "wittycouch";
@@ -53,6 +58,8 @@ pub const CMD_PAIR_CANCEL: &str = "wittycouch:host.pairCancel";
 pub const CMD_APPS_REFRESH: &str = "wittycouch:apps.refresh";
 /// Remove a PC.
 pub const CMD_REMOVE: &str = "wittycouch:host.remove";
+/// Show a PC's desktop among its games, or not.
+pub const CMD_DESKTOP: &str = "wittycouch:apps.desktop";
 
 /// What a PC's page says about waking it.
 #[derive(Debug, PartialEq, Eq)]
@@ -123,6 +130,76 @@ fn command(r: &mut Row, op: &str, host: &str, confirm: &str) {
     r.insert("action".into(), a);
 }
 
+/// One row for each of the administrator's settings (settings.json), saved as soon as it changes.
+pub fn settings_rows(set: &Settings) -> Vec<Row> {
+    let save = json!({
+        "type": "command",
+        "op": "settings.save",
+        "params": { "module": "wittycouch", "page": PAGE_SETTINGS, "scope": "server" },
+    });
+    let setting = |name: &str, title: &str, about: &str, icon: &str, mut control: Value| {
+        control["name"] = json!(name);
+        control["save"] = save.clone();
+        let mut r = view(&format!("setting-{name}"), title, about, icon);
+        r.insert("control".into(), control);
+        r
+    };
+    let switch = |on: bool| json!({ "type": "switch", "value": on });
+    let text = |v: &str, max: u32| json!({ "type": "field", "value": v, "maxLength": max });
+    let access = json!({
+        "type": "select",
+        "value": set.access.word(),
+        "options": [
+            { "value": "adults", "label": "Adult profiles with no limits set" },
+            { "value": "everyone", "label": "Everyone, Kids and Guest profiles too" },
+            { "value": "admins", "label": "Admins only" },
+        ],
+    });
+    vec![
+        setting("access", "Who can use it", "A PC's desktop is outside anything age limits can reach.", "users", access),
+        setting(
+            "private",
+            "PCs on this server's own network",
+            "The server connects wherever a person says.",
+            "devices",
+            switch(set.private),
+        ),
+        setting("internet", "PCs over the internet", "Such as a friend's.", "devices", switch(set.internet)),
+        setting(
+            "customPorts",
+            "Ports other than the usual one",
+            "Off makes it harder to look for what's open on a network.",
+            "plug",
+            switch(set.custom_ports),
+        ),
+        setting(
+            "maxStreams",
+            "Streams at once",
+            "Across the whole server.",
+            "game",
+            json!({ "type": "slider", "value": set.max_streams, "min": 1, "max": 16, "step": 1 }),
+        ),
+        setting(
+            "publicIp",
+            "This server's public address",
+            "For browsers away from home. May be empty.",
+            "plug",
+            text(&set.public_ip, 100),
+        ),
+        setting("stun", "STUN server", "Empty: nothing leaves your network.", "plug", text(&set.stun, 300)),
+    ]
+}
+
+/// The row that shows or hides the desktop, saved as soon as it is changed.
+fn desktop_switch(on: bool) -> Row {
+    let mut r = view("desktop", "Show the desktop too", "It gives control of the whole PC.", "devices");
+    r.insert(
+        "control".into(),
+        json!({ "type": "switch", "name": "desktop", "value": on, "save": { "type": "command", "op": CMD_DESKTOP } }),
+    );
+    r
+}
+
 /// A page of rows, from where the request's cursor says.
 pub fn page(req: &SourceRequest, all: Vec<Row>) -> SourceAnswer {
     let start = req.cursor.as_deref().and_then(|c| c.parse::<usize>().ok()).unwrap_or(0).min(all.len());
@@ -180,6 +257,10 @@ fn param(req: &SourceRequest, k: &str) -> String {
 impl App {
     /// The rows of a source, for this person.
     pub async fn rows(&self, who: &Who, set: &Settings, source: &str, req: &SourceRequest) -> Vec<Row> {
+        // An administrator sets who may use it, so has these whatever the answer.
+        if source == SETTINGS {
+            return if who.admin { settings_rows(set) } else { Vec::new() };
+        }
         if who.id <= 0 || !who.allowed(set) {
             return Vec::new();
         }
@@ -314,7 +395,13 @@ impl App {
             }
             if a.is_desktop { desktops.push(r) } else { games.push(r) }
         }
-        games.extend(desktops);
+        // The desktop gives control of the whole PC, so it waits behind a switch. One that is
+        // running is listed whatever the switch says.
+        if !desktops.is_empty() {
+            let shown = self.store.shows_desktop(who.id);
+            games.push(desktop_switch(shown));
+            games.extend(desktops.into_iter().filter(|r| shown || r.contains_key("trailing")));
+        }
         let mut again = view("refresh", "Read the list again", "Asks the PC for its games and their pictures again.", "history");
         command(&mut again, CMD_APPS_REFRESH, &h.id.to_string(), "");
         games.push(again);

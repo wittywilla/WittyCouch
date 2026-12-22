@@ -50,6 +50,7 @@ async fn main() -> std::process::ExitCode {
         .source(sources::FOUND, src(sources::FOUND))
         .source(sources::HOST, src(sources::HOST))
         .source(sources::APPS, src(sources::APPS))
+        .source(sources::SETTINGS, src(sources::SETTINGS))
         .event(witty::events::USER_DELETED, routes::user_deleted)
         .uninstall(routes::uninstall);
     commands::NAMES.into_iter().fold(m, |m, name| m.command(name, cmd(name))).run().await

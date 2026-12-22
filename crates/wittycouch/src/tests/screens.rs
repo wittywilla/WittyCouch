@@ -23,11 +23,12 @@ fn names(v: &Value, key: &str) -> BTreeSet<String> {
 #[test]
 fn the_screens_name_the_sources_the_module_answers() {
     let ui = file("screens.json");
-    let want: BTreeSet<String> = [sources::HOSTS, sources::FOUND, sources::HOST, sources::APPS, sources::INSTALL].map(str::to_owned).into();
+    let want: BTreeSet<String> =
+        [sources::HOSTS, sources::FOUND, sources::HOST, sources::APPS, sources::INSTALL, sources::SETTINGS].map(str::to_owned).into();
     assert_eq!(names(&ui["sources"], "type"), want);
     assert_eq!(ui["module"], "wittycouch");
     let pages = names(&ui["pages"], "id");
-    for p in [sources::PAGE_HOSTS, sources::PAGE_HOST, sources::PAGE_PLAY] {
+    for p in [sources::PAGE_HOSTS, sources::PAGE_HOST, sources::PAGE_PLAY, sources::PAGE_SETTINGS] {
         assert!(pages.contains(p), "{p}");
     }
 }
@@ -50,6 +51,7 @@ fn every_command_is_a_ui_command_the_module_registers() {
         sources::CMD_PAIR_CANCEL,
         sources::CMD_REMOVE,
         sources::CMD_APPS_REFRESH,
+        sources::CMD_DESKTOP,
     ]
     .map(str::to_owned)
     .into();
@@ -143,7 +145,7 @@ async fn the_screens_rows_are_the_persons_own_and_say_what_is_asked() {
     let req = SourceRequest { params: [("host".to_owned(), json!(id)), ("mode".to_owned(), json!("client"))].into(), ..none_req() };
     let rows = rig.app.rows(&adult(), &rig.set, sources::APPS, &req).await;
     assert!(rows.iter().any(|r| r["id"] == "refresh" && r["action"]["op"] == sources::CMD_APPS_REFRESH), "{rows:?}");
-    let rows: Vec<_> = rows.into_iter().filter(|r| r["id"] != "refresh").collect();
+    let rows: Vec<_> = rows.into_iter().filter(|r| r["id"] != "refresh" && r["id"] != "desktop").collect();
     assert!(rows.iter().all(|r| r.get("route").is_none() && r["subtitle"].as_str().unwrap().contains("Moonlight")), "{rows:?}");
     // The one that is running is said.
     assert!(rows.iter().any(|r| r["id"] == "app-7" && r["trailing"] == "Running"), "{rows:?}");
@@ -193,4 +195,49 @@ fn a_command_answers_with_an_answer_never_nothing() {
     assert_eq!(refresh["refresh"], true);
     let errors = serde_json::to_value(witty::Answer::errors([("address", "Nothing answered")])).unwrap();
     assert_eq!(errors["errors"], json!({"address": "Nothing answered"}));
+}
+
+#[tokio::test]
+async fn the_desktop_waits_behind_a_switch() {
+    use super::{Rig, adult, adult2, fake_pc, none_req};
+    let rig = Rig::new();
+    let f = fake_pc().await;
+    let id = rig.paired(&f, &adult()).await;
+    let req = SourceRequest { params: [("host".to_owned(), json!(id))].into(), ..none_req() };
+    let listed = async || {
+        let rows = rig.app.rows(&adult(), &rig.set, sources::APPS, &req).await;
+        let switch = rows.iter().find(|r| r["id"] == "desktop").expect("the switch").clone();
+        assert_eq!(switch["control"]["type"], "switch");
+        assert_eq!(switch["control"]["save"], json!({"type": "command", "op": sources::CMD_DESKTOP}));
+        (switch["control"]["value"].clone(), rows.iter().filter(|r| r["id"].as_str().unwrap().starts_with("app-")).count())
+    };
+    let (on, without) = listed().await;
+    assert_eq!(on, false, "hidden until asked for");
+    rig.app.show_desktop(&adult(), &rig.set, true).unwrap();
+    let (on, with) = listed().await;
+    assert_eq!((on, with), (json!(true), without + 1));
+    assert!(!rig.app.store.shows_desktop(adult2().id), "each person's own");
+    rig.app.show_desktop(&adult(), &rig.set, false).unwrap();
+    assert_eq!(listed().await, (json!(false), without));
+}
+
+#[tokio::test]
+async fn the_settings_page_saves_every_server_setting_and_is_an_administrators() {
+    use super::{Rig, admin, adult, none_req};
+    let rig = Rig::new();
+    let rows = rig.app.rows(&admin(), &rig.set, sources::SETTINGS, &none_req()).await;
+    let declared = file("settings.json");
+    let want: BTreeSet<&str> = declared["properties"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(_, v)| v["x-witty-scope"] != "person")
+        .map(|(k, _)| k.as_str())
+        .collect();
+    assert_eq!(rows.iter().map(|r| r["control"]["name"].as_str().unwrap()).collect::<BTreeSet<_>>(), want);
+    for r in &rows {
+        assert_eq!(r["control"]["save"]["op"], "settings.save", "{r:?}");
+        assert_eq!(r["control"]["save"]["params"], json!({"module": "wittycouch", "page": sources::PAGE_SETTINGS, "scope": "server"}));
+    }
+    assert!(rig.app.rows(&adult(), &rig.set, sources::SETTINGS, &none_req()).await.is_empty());
 }

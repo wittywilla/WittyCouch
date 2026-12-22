@@ -302,6 +302,12 @@ impl App {
         Ok(serde_json::json!({ "ok": true, "note": "To finish, remove this device from the paired devices in Sunshine on that PC." }))
     }
 
+    /// Keeps whether a person sees a PC's desktop among its games.
+    pub fn show_desktop(&self, who: &Who, set: &Settings, on: bool) -> Res<()> {
+        self.user(who, set)?;
+        self.store.set_shows_desktop(who.id, on).map_err(|e| Fail::new(500, e.to_string()))
+    }
+
     /// How pairing a PC is going; state `none` when nothing has been started.
     pub fn pairing_of(&self, host: i64) -> Pairing {
         self.st().pairs.get(&host).cloned().unwrap_or(Pairing {

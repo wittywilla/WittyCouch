@@ -14,7 +14,8 @@ use serde_json::Value;
 use witty::{Answer, Cx, Problem, module::CommandRequest};
 
 /// The names a page's commands have, as the module registers them.
-pub const NAMES: [&str; 7] = ["host.add", "host.wake", "host.quit", "host.pair", "host.pairCancel", "host.remove", "apps.refresh"];
+pub const NAMES: [&str; 8] =
+    ["host.add", "host.wake", "host.quit", "host.pair", "host.pairCancel", "host.remove", "apps.refresh", "apps.desktop"];
 
 fn problem(f: Fail) -> Problem {
     f.problem()
@@ -44,6 +45,11 @@ pub async fn run(cx: Cx, name: &'static str, q: CommandRequest) -> Result<Answer
         "host.pairCancel" => a.pair_cancel(&who, &set, &item).map(|_| Answer::refresh()).map_err(problem),
         "host.remove" => a.remove(&who, &set, &item).await.map(|_| Answer::refresh()).map_err(problem),
         "apps.refresh" => a.apps(&who, &set, &item, true).await.map(|_| Answer::refresh()).map_err(problem),
+        "apps.desktop" => {
+            let on = q.params.get("value").and_then(Value::as_bool);
+            let on = on.ok_or_else(|| Problem::new(400, "bad-request", "Say whether to show it", ""))?;
+            a.show_desktop(&who, &set, on).map(|()| Answer::refresh()).map_err(problem)
+        }
         other => Err(Problem::not_answered(&format!("the command {other}"))),
     }
 }
