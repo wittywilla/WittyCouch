@@ -12,8 +12,7 @@
 use std::time::{Duration, Instant};
 
 use aes::Aes128;
-use aes::cipher::generic_array::GenericArray;
-use aes::cipher::{BlockDecrypt, BlockEncrypt, KeyInit};
+use aes::cipher::{BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 use roxmltree::Node;
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
@@ -73,8 +72,8 @@ pub(crate) fn aes_ecb(key: &[u8], data: &[u8], encrypt: bool) -> Result<Vec<u8>>
         return Err(Error::BadAnswer);
     }
     let mut out = data.to_vec();
-    for chunk in out.chunks_mut(16) {
-        let b = GenericArray::from_mut_slice(chunk);
+    for chunk in out.as_chunks_mut::<16>().0 {
+        let b = chunk.into();
         if encrypt { cipher.encrypt_block(b) } else { cipher.decrypt_block(b) }
     }
     Ok(out)

@@ -8,7 +8,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use rand_core::{OsRng, RngCore};
 use tokio::sync::Notify;
 
 use crate::error::{Error, Result};
@@ -53,7 +52,7 @@ pub(crate) fn base64(b: &[u8]) -> String {
 /// Fills a fresh array with random bytes from the system.
 pub(crate) fn random<const N: usize>() -> [u8; N] {
     let mut b = [0u8; N];
-    OsRng.fill_bytes(&mut b);
+    getrandom::fill(&mut b).expect("the operating system has a random source");
     b
 }
 

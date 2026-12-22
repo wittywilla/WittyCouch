@@ -12,7 +12,8 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
-use rand_core::OsRng;
+use getrandom::SysRng;
+use getrandom::rand_core::UnwrapErr;
 use rsa::RsaPrivateKey;
 use rsa::pkcs8::EncodePrivateKey;
 use rustls::pki_types::{CertificateDer, PrivatePkcs8KeyDer};
@@ -128,7 +129,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 /// The same server key for every fake in a process: making RSA keys is the slow part of a test.
 fn server_key() -> Arc<RsaPrivateKey> {
     static K: OnceLock<Arc<RsaPrivateKey>> = OnceLock::new();
-    K.get_or_init(|| Arc::new(RsaPrivateKey::new(&mut OsRng, 2048).expect("a key"))).clone()
+    K.get_or_init(|| Arc::new(RsaPrivateKey::new(&mut UnwrapErr(SysRng), 2048).expect("a key"))).clone()
 }
 
 impl Sunshine {
@@ -780,7 +781,7 @@ async fn pair(sh: &Shared, req: &Req, conn: &mut TcpStream) -> Reply {
         let Some(enc) = hex_decode(&get("serverchallengeresp")) else { return pair_fail(400, "bad response") };
         p.hash_seen = aes_ecb(&key, &enc[..enc.len() / 16 * 16], false).unwrap_or_default();
         let sig = if settings.wrong_cert_in_pairing {
-            let other = sh.other.get_or_init(|| RsaPrivateKey::new(&mut OsRng, 2048).expect("a key"));
+            let other = sh.other.get_or_init(|| RsaPrivateKey::new(&mut UnwrapErr(SysRng), 2048).expect("a key"));
             sign(other, &p.secret)
         } else {
             sign(&sh.key, &p.secret)
