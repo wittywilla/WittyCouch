@@ -75,7 +75,7 @@
           "name": "mode",
           "type": "string",
           "label": "Mode",
-          "help": "play: rows open the player. client: rows say to use Moonlight."
+          "help": "play: rows open the player. client: rows say to use a streaming app."
         }
       ],
       "title": "Games"
@@ -185,7 +185,7 @@
           "id": "intro",
           "component": "Text",
           "props": {
-            "text": "Play the games on a PC running Sunshine. Each PC pairs once, with a PIN typed on that PC, and your pairings are yours alone."
+            "text": "Play the games on a PC running a game-streaming host. Each PC pairs once, with a PIN typed on that PC, and your pairings are yours alone."
           }
         },
         {

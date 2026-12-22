@@ -29,7 +29,7 @@ pub fn start_error(who: &Who, err: &Error) -> Fail {
         Error::NotPaired => Fail::new(409, "This PC no longer trusts this account. Pair it again.").with_flag("needPair"),
         Error::CertChanged => Fail::new(
             409,
-            "Something other than the PC you paired with answered, so it wasn't trusted. If you reinstalled Sunshine, pair it again.",
+            "Something other than the PC you paired with answered, so it wasn't trusted. If you reinstalled its game-streaming host, pair it again.",
         ),
         Error::Status { message, .. } => Fail::new(502, format!("The PC couldn't start it. {message}")),
         _ => Fail::new(502, connect_message(who, err)),

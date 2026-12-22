@@ -1,6 +1,6 @@
 [package]
 name = "wittycouch-gamestream"
-description = "Control client for a game PC that runs a GameStream-compatible server: identity, pairing, app list, launch, discovery and Wake-on-LAN"
+description = "Control client for a game PC that runs a game-streaming server: identity, pairing, app list, launch, discovery and Wake-on-LAN"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

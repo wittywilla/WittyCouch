@@ -293,8 +293,8 @@ async fn real_names_are_resolved_and_checked() {
 fn messages_match_the_old_ones() {
     assert_eq!(Error::WrongPin.to_string(), "That PIN didn't match. Try again, typing the PIN shown here into Sunshine");
     assert_eq!(Error::PairTimedOut.to_string(), "Nobody typed the PIN into Sunshine in time. Start again when you're at the PC");
-    assert_eq!(Error::AlreadyPairing.to_string(), "Sunshine is already pairing with something. Finish or cancel that first");
-    assert_eq!(Error::TooOld.to_string(), "This PC is running something older than Sunshine. Install a current Sunshine");
+    assert_eq!(Error::AlreadyPairing.to_string(), "The PC is already pairing with something. Finish or cancel that first");
+    assert_eq!(Error::TooOld.to_string(), "This PC is running a game-streaming host that is too old. Install a current Sunshine");
     assert_eq!(Error::Imposter.to_string(), "Something on your network tried to pose as this PC, so pairing was stopped");
     assert_eq!(
         Error::Status { code: 404, message: "Cannot find requested application".into() }.to_string(),

@@ -47,7 +47,7 @@ impl Client {
             }
         };
         let (code, data) = call("GET", None).await?;
-        let mut send = json!({"pin": pin, "name": if device_name.is_empty() { "Moonlight" } else { device_name }});
+        let mut send = json!({"pin": pin, "name": if device_name.is_empty() { "Streaming app" } else { device_name }});
         match code {
             200 => {
                 let v: Value = serde_json::from_slice(&data).map_err(|_| Error::BadAnswer)?;
