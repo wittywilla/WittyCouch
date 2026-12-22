@@ -5,12 +5,14 @@
 import { createRoot } from 'react-dom/client'
 import AddPc from './AddPc.tsx'
 import { applyTheme } from './host.ts'
+import { applyPage } from '../web/player/host.ts'
 import { connect } from '../web/player/witty.js'
 
 const root = createRoot(document.getElementById('root') as HTMLElement)
 
 async function main() {
   const witty = await connect()
+  applyPage(witty.hello)
   applyTheme(witty.hello.theme)
   witty.on('theme.changed', applyTheme)
   root.render(<AddPc bridge={witty} />)

@@ -7,6 +7,7 @@ import { Reconnector, START_LIMIT, type Link, type Verdict } from './session.ts'
 import { describe, readStats, type Counters, type Sample } from './stats.ts'
 import { advance, ladder, start as startQuality, type Level, type Quality } from './quality.ts'
 import type { PlayerHost, StartPhase, StreamRequest } from './host.ts'
+import { control, type Asked } from './control.ts'
 import './player.css'
 
 // TV mode (the server marks it on <html>) shows no computer keys: TV-MODE.md.
@@ -19,7 +20,7 @@ const verdict = (e: unknown): Verdict => ((e as { problem?: { status?: number } 
 // page around it provides the module's routes through PlayerHost (host.ts). The stream arrives
 // over ordinary WebRTC from the module's relay. WittyCouch and WittyRigs play with this one player.
 
-export default function Player({ host }: { host: PlayerHost }) {
+export default function Player({ host, asked }: { host: PlayerHost; asked?: Asked }) {
   const video = useRef<HTMLVideoElement | null>(null)
   const pcRef = useRef<RTCPeerConnection | null>(null)
   const inputRef = useRef<RTCDataChannel | null>(null)
@@ -98,6 +99,8 @@ export default function Player({ host }: { host: PlayerHost }) {
     setPhase('starting')
     setWaiting(null)
     setMessage('')
+    gone.current = false
+    sidRef.current = ''
     void host.keep(toSettings(prefs)).catch(() => {})
     const chosen: Level = { height: prefs.height, fps: prefs.fps, bitrate: prefs.bitrate }
     levels.current = ladder(chosen)
@@ -270,6 +273,30 @@ export default function Player({ host }: { host: PlayerHost }) {
     if (sid) await host.end(sid, quit).catch(() => {})
     host.close()
   }
+
+  /** The app's Stop: ends the stream, or the start on its way, and closes. The game stays running on the PC. */
+  const stop = async () => {
+    gone.current = true // a start still on its way ends what it gets
+    const sid = sidRef.current
+    hangUp()
+    try {
+      if (sid) await host.end(sid, false)
+      else await host.cancelStart()
+    } catch {
+      gone.current = false
+      setMessage('The stream couldn\'t be stopped.')
+      setPhase('ended')
+      return false
+    }
+    window.setTimeout(() => host.close(), 0) // after the answer has gone
+    return true
+  }
+  // What the app's own controls do, for as long as the player is on the page.
+  useEffect(() => {
+    if (!asked) return
+    asked.current = (action) => control(action, phase, { begin: () => void begin(), stop })
+    return () => { asked.current = null }
+  })
 
   // Keyboard and mouse, once the picture has been clicked. Everything goes to the PC until
   // the way out below: browsers won't let a page hold on to Esc without the keyboard lock.

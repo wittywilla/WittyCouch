@@ -62,9 +62,9 @@ export default function AddPc({ bridge }: { bridge: Host }) {
             Its address
             <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="192.168.1.20 or a friend's address" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={300} />
           </label>
-          <button disabled={busy || !address.trim()}>{busy ? 'Checking…' : 'Add'}</button>
+          <button disabled={busy || !address.trim()} aria-busy={busy}>{busy ? 'Checking…' : 'Add'}</button>
         </form>
-        <p><button type="button" onClick={find} disabled={finding}>{finding ? 'Looking…' : 'Find PCs on the network'}</button></p>
+        <p><button type="button" onClick={find} disabled={finding} aria-busy={finding}>{finding ? 'Looking…' : 'Find PCs on the network'}</button></p>
         {found && (found.length === 0
           ? <p className="ca-note">None answered. Type its address instead.</p>
           : <ul>{found.map((f) => (
