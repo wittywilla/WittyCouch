@@ -28,7 +28,7 @@ export interface PlayerHost {
 
 /** The parts of the bridge (sdk/ts/bridge.js) the pages use. */
 export type Bridge = {
-  hello: { person?: { admin?: boolean }; theme?: unknown }
+  hello: { person?: { admin?: boolean }; theme?: unknown; locale?: unknown; device?: unknown }
   params: Record<string, unknown>
   call: (operation: string, args?: { path?: Record<string, string | number>; query?: Record<string, string | number | boolean>; body?: unknown }) => Promise<unknown>
   close: (result?: unknown) => Promise<unknown>
@@ -81,4 +81,18 @@ export function applyTheme(theme: unknown) {
   for (const [k, v] of Object.entries(t?.tokens ?? {})) {
     if (/^(--)?[a-z0-9-]{1,40}$/.test(k)) root.style.setProperty(k.startsWith('--') ? k : '--' + k, String(v))
   }
+}
+
+/** The languages written right to left, by their first subtag. */
+const RTL = ['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'ks', 'ku', 'nqo', 'ps', 'sd', 'syr', 'ug', 'ur', 'yi']
+
+/** Which way the page reads in a language such as `ar-EG`; left to right when none is said. */
+export const dirOf = (locale: unknown): 'rtl' | 'ltr' => (typeof locale === 'string' && RTL.includes(locale.toLowerCase().split(/[-_]/)[0]) ? 'rtl' : 'ltr')
+
+/** Sets the page up for who is looking: the language, the way it reads, and a television's screen. */
+export function applyPage(hello: { locale?: unknown; device?: unknown }) {
+  const root = document.documentElement
+  if (typeof hello.locale === 'string' && /^[A-Za-z0-9_-]{2,35}$/.test(hello.locale)) root.lang = hello.locale.replace('_', '-')
+  root.dir = dirOf(hello.locale)
+  root.classList.toggle('tv-mode', hello.device === 'tv')
 }

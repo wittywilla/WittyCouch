@@ -5,7 +5,7 @@
 // the module's own routes through the view bridge.
 import { createRoot } from 'react-dom/client'
 import Player from './Player.tsx'
-import { applyTheme, type Bridge, type PlayerHost } from './host.ts'
+import { applyPage, applyTheme, type Bridge, type PlayerHost } from './host.ts'
 import type { Asked } from './control.ts'
 import { connect } from './witty.js'
 
@@ -17,6 +17,7 @@ export async function mountPlayer(hostFor: (b: Bridge) => PlayerHost | null | Pr
   const root = createRoot(document.getElementById('root') as HTMLElement)
   try {
     const witty = (await connect()) as Bridge & { on: (e: string, f: (t: unknown) => void) => void }
+    applyPage(witty.hello)
     applyTheme(witty.hello.theme)
     witty.on('theme.changed', applyTheme)
     const asked: Asked = { current: null }

@@ -28,7 +28,7 @@ const page = (title) => `<!doctype html>
     <script type="module" src="./app.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><p class="v-loading" role="status">Loading…</p></div>
   </body>
 </html>
 `
