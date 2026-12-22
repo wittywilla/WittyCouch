@@ -55,6 +55,13 @@
   },
   "routes": "api.json",
   "settings": "settings.json",
+  "settingsPages": [
+    {
+      "id": "wittycouch",
+      "title": "Game PCs",
+      "keywords": ["game", "stream", "controller", "pairing"]
+    }
+  ],
   "ui": {
     "documents": [
       "screens.json"
