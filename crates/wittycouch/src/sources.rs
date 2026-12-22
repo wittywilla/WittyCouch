@@ -33,6 +33,8 @@ pub const INSTALL: &str = "wittycouch.install";
 
 /// The administrator's settings, each row saving itself.
 pub const SETTINGS: &str = "wittycouch.settings";
+/// Every source screens.json names, all of which the module has to answer.
+pub const ALL: [&str; 6] = [HOSTS, FOUND, HOST, APPS, INSTALL, SETTINGS];
 /// The page of those settings.
 pub const PAGE_SETTINGS: &str = "wittycouch-settings";
 

@@ -46,12 +46,8 @@ async fn main() -> std::process::ExitCode {
     let m = witty::Module::new()
         .routes(routes::router())
         .busy(routes::busy)
-        .source(sources::HOSTS, src(sources::HOSTS))
-        .source(sources::FOUND, src(sources::FOUND))
-        .source(sources::HOST, src(sources::HOST))
-        .source(sources::APPS, src(sources::APPS))
-        .source(sources::SETTINGS, src(sources::SETTINGS))
         .event(witty::events::USER_DELETED, routes::user_deleted)
         .uninstall(routes::uninstall);
+    let m = sources::ALL.into_iter().fold(m, |m, name| m.source(name, src(name)));
     commands::NAMES.into_iter().fold(m, |m, name| m.command(name, cmd(name))).run().await
 }

@@ -23,8 +23,7 @@ fn names(v: &Value, key: &str) -> BTreeSet<String> {
 #[test]
 fn the_screens_name_the_sources_the_module_answers() {
     let ui = file("screens.json");
-    let want: BTreeSet<String> =
-        [sources::HOSTS, sources::FOUND, sources::HOST, sources::APPS, sources::INSTALL, sources::SETTINGS].map(str::to_owned).into();
+    let want: BTreeSet<String> = sources::ALL.map(str::to_owned).into();
     assert_eq!(names(&ui["sources"], "type"), want);
     assert_eq!(ui["module"], "wittycouch");
     let pages = names(&ui["pages"], "id");
