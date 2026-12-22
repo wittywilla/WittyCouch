@@ -5,7 +5,7 @@
 //! person has at most 32 PCs, so the whole list lives in memory and is written (beside, then moved
 //! into place) when it changes: no database, nothing to start, and a crash leaves the old file.
 //! The certificate kept for a PC is the PC's own, which isn't secret: each person's key is in a
-//! file of its own (`identities/u<id>`).
+//! file of its own (`identities/`, by a digest of their id).
 
 use serde::{Deserialize, Serialize};
 use std::{
@@ -24,7 +24,7 @@ pub struct PcHost {
     /// Its number, unique in this module.
     pub id: i64,
     /// Whose list it is on.
-    pub user: i64,
+    pub user: String,
     /// What the person calls it.
     pub name: String,
     /// Its address, as typed or found.
@@ -58,7 +58,7 @@ struct Data {
     hosts: Vec<PcHost>,
     /// The people who asked to see a PC's desktop among its games.
     #[serde(default)]
-    desktop: BTreeSet<i64>,
+    desktop: BTreeSet<String>,
 }
 
 /// The list of every person's PCs.
@@ -97,24 +97,24 @@ impl Store {
     }
 
     /// A person's PCs, by name without regard to case.
-    pub fn hosts_of(&self, user: i64) -> Vec<PcHost> {
+    pub fn hosts_of(&self, user: &str) -> Vec<PcHost> {
         let mut v: Vec<PcHost> = self.lock().hosts.iter().filter(|h| h.user == user).cloned().collect();
         v.sort_by_key(|h| (h.name.to_lowercase(), h.id));
         v
     }
 
     /// One of a person's PCs. Someone else's is none.
-    pub fn host_of(&self, user: i64, id: i64) -> Option<PcHost> {
+    pub fn host_of(&self, user: &str, id: i64) -> Option<PcHost> {
         self.lock().hosts.iter().find(|h| h.id == id && h.user == user).cloned()
     }
 
     /// How many PCs a person has.
-    pub fn count(&self, user: i64) -> usize {
+    pub fn count(&self, user: &str) -> usize {
         self.lock().hosts.iter().filter(|h| h.user == user).count()
     }
 
     /// Adds a PC, or, when the person has this PC (by its own id) already, updates where it is.
-    pub fn upsert(&self, user: i64, name: &str, address: &str, port: u16, uuid: &str, public: bool) -> io::Result<PcHost> {
+    pub fn upsert(&self, user: &str, name: &str, address: &str, port: u16, uuid: &str, public: bool) -> io::Result<PcHost> {
         let mut d = self.lock();
         let found = d.hosts.iter().position(|h| h.user == user && h.uuid.eq_ignore_ascii_case(uuid));
         let host = match found {
@@ -129,7 +129,7 @@ impl Store {
                 d.next += 1;
                 let h = PcHost {
                     id: d.next,
-                    user,
+                    user: user.to_owned(),
                     name: name.into(),
                     address: address.into(),
                     port,
@@ -183,23 +183,23 @@ impl Store {
     }
 
     /// Whether a person asked to see a PC's desktop among its games.
-    pub fn shows_desktop(&self, user: i64) -> bool {
-        self.lock().desktop.contains(&user)
+    pub fn shows_desktop(&self, user: &str) -> bool {
+        self.lock().desktop.contains(user)
     }
 
     /// Keeps what a person asked about the desktop.
-    pub fn set_shows_desktop(&self, user: i64, on: bool) -> io::Result<()> {
+    pub fn set_shows_desktop(&self, user: &str, on: bool) -> io::Result<()> {
         let mut d = self.lock();
-        let changed = if on { d.desktop.insert(user) } else { d.desktop.remove(&user) };
+        let changed = if on { d.desktop.insert(user.to_owned()) } else { d.desktop.remove(user) };
         if changed { self.save(&d) } else { Ok(()) }
     }
 
     /// Forgets every PC and choice of a person, answering the PCs' numbers.
-    pub fn forget_user(&self, user: i64) -> io::Result<Vec<i64>> {
+    pub fn forget_user(&self, user: &str) -> io::Result<Vec<i64>> {
         let mut d = self.lock();
         let ids = d.hosts.iter().filter(|h| h.user == user).map(|h| h.id).collect();
         d.hosts.retain(|h| h.user != user);
-        d.desktop.remove(&user);
+        d.desktop.remove(user);
         self.save(&d)?;
         Ok(ids)
     }

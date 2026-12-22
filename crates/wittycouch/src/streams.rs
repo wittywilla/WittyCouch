@@ -134,10 +134,10 @@ impl App {
             if others >= set.max_streams {
                 return Err(full());
             }
-            st.starting.insert(who.id);
+            st.starting.insert(who.id.clone());
         }
         // Held until the person is no longer counted as starting, so a cancel can be followed by a start.
-        let start = self.starts.begin(who.id);
+        let start = self.starts.begin(&who.id);
         let r = self.start_stream_inner(who, set, client, app_id, q, host_id, &start).await;
         self.st().starting.remove(&who.id);
         drop(start);
@@ -212,7 +212,7 @@ impl App {
         })
         .await
         .map_err(|e| Fail::new(502, e))?;
-        let st = Arc::new(Streaming { id: sid.clone(), user: who.id, host_id, title, client, session });
+        let st = Arc::new(Streaming { id: sid.clone(), user: who.id.clone(), host_id, title, client, session });
         self.st().sessions.insert(sid.clone(), st.clone());
         if st.session.ended() {
             // Before it was listed, so nothing else would take it off.
@@ -249,12 +249,12 @@ impl App {
 
     /// GET /start: what this person's game is waiting for, if one is on its way.
     pub fn start_progress(&self, who: &Who) -> serde_json::Value {
-        self.starts.phase(who.id).map_or_else(|| serde_json::json!({}), |p| serde_json::json!({ "phase": p }))
+        self.starts.phase(&who.id).map_or_else(|| serde_json::json!({}), |p| serde_json::json!({ "phase": p }))
     }
 
     /// DELETE /start: gives up the game that is on its way.
     pub async fn start_cancel(&self, who: &Who) -> serde_json::Value {
-        serde_json::json!({ "ok": true, "cancelled": self.starts.cancel(who.id).await })
+        serde_json::json!({ "ok": true, "cancelled": self.starts.cancel(&who.id).await })
     }
 
     /// GET /sessions/{sid}

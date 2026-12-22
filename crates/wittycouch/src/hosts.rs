@@ -122,7 +122,7 @@ impl App {
     pub async fn view_of(&self, who: &Who, set: &Settings, h: &PcHost) -> HostView {
         let st = self.status(who, set, h).await;
         // The hardware address may just have been learned.
-        let mac = self.store.host_of(h.user, h.id).map_or_else(|| h.mac.clone(), |x| x.mac);
+        let mac = self.store.host_of(&h.user, h.id).map_or_else(|| h.mac.clone(), |x| x.mac);
         HostView {
             id: h.id,
             name: h.name.clone(),
@@ -145,7 +145,7 @@ impl App {
     /// GET /hosts
     pub async fn hosts(&self, who: &Who, set: &Settings) -> Res<Vec<HostView>> {
         self.user(who, set)?;
-        let hosts = self.store.hosts_of(who.id);
+        let hosts = self.store.hosts_of(&who.id);
         Ok(self.views_of(who, set, &hosts).await)
     }
 
@@ -188,14 +188,14 @@ impl App {
         if policy.deny_private {
             return Ok(Vec::new());
         }
-        if !self.st().finding.insert(who.id) {
+        if !self.st().finding.insert(who.id.clone()) {
             return Err(Fail::new(409, "Already looking. Try again in a moment."));
         }
         let found = match &self.tuning.found {
             Some(f) => f.clone(),
             None => discover(Duration::from_secs(3), MAX_FOUND).await,
         };
-        let mine = self.store.hosts_of(who.id);
+        let mine = self.store.hosts_of(&who.id);
         let out: Vec<Option<FoundView>> = stream::iter(found)
             .map(|f| {
                 let mine = &mine;
@@ -231,7 +231,7 @@ impl App {
         self.user(who, set)?;
         // The address is checked before an attempt is counted.
         let c = self.check(who, set, address).await?;
-        if self.store.count(who.id) >= HOST_LIMIT {
+        if self.store.count(&who.id) >= HOST_LIMIT {
             return Err(Fail::new(409, "That's as many PCs as one account can have. Remove one first."));
         }
         self.attempt(who)?;
@@ -254,7 +254,7 @@ impl App {
         let name: String = name.chars().take(100).collect();
         let h = self
             .store
-            .upsert(who.id, &name, &c.host, c.port, &info.uuid, c.reach == Reach::Public)
+            .upsert(&who.id, &name, &c.host, c.port, &info.uuid, c.reach == Reach::Public)
             .map_err(|e| Fail::new(500, e.to_string()))?;
         tracing_note("a PC was added", who, reach_name(c.reach));
         Ok(self.view_of(who, set, &h).await)
@@ -290,7 +290,7 @@ impl App {
             s.session.close();
         }
         self.store.remove(h.id)?;
-        self.remove_art(h.user, h.id);
+        self.remove_art(&h.user, h.id);
         Ok(())
     }
 
@@ -305,7 +305,7 @@ impl App {
     /// Keeps whether a person sees a PC's desktop among its games.
     pub fn show_desktop(&self, who: &Who, set: &Settings, on: bool) -> Res<()> {
         self.user(who, set)?;
-        self.store.set_shows_desktop(who.id, on).map_err(|e| Fail::new(500, e.to_string()))
+        self.store.set_shows_desktop(&who.id, on).map_err(|e| Fail::new(500, e.to_string()))
     }
 
     /// How pairing a PC is going; state `none` when nothing has been started.
@@ -352,7 +352,7 @@ impl App {
             }
         };
         let app = self.clone();
-        let user = who.id_string();
+        let user = who.id.clone();
         tokio::spawn(async move {
             match client.pair(&pin, &cancel).await {
                 Ok(cert) => {
@@ -361,7 +361,7 @@ impl App {
                         Ok(()) => {
                             app.forget_status(h.id);
                             app.finish_pair(h.id, "paired", "Paired.");
-                            tracing_note("a PC was paired", &Who { id: h.user, ..Who::default() }, &user);
+                            tracing_note("a PC was paired", &Who { id: h.user.clone(), ..Who::default() }, &user);
                         }
                         Err(e) => app.finish_pair(h.id, "failed", &e.to_string()),
                     }
@@ -434,13 +434,13 @@ impl App {
     }
 
     /// Everything a person's PCs and keys were, forgotten: the account went.
-    pub fn forget_user(&self, user: i64) {
+    pub fn forget_user(&self, user: &str) {
         let streams: Vec<_> = self.st().sessions.values().filter(|s| s.user == user).cloned().collect();
         for s in streams {
             s.session.close();
         }
         self.idents_forget(user);
-        self.st().attempts.remove(&user);
+        self.st().attempts.remove(user);
         for h in self.store.hosts_of(user) {
             let mut st = self.st();
             if let Some(c) = st.pairs.remove(&h.id).and_then(|p| p.cancel) {
@@ -451,9 +451,9 @@ impl App {
             st.wakes.remove(&h.id);
         }
         let _ = self.store.forget_user(user);
-        let _ = std::fs::remove_dir_all(self.dir.join("identities").join(format!("u{user}")));
+        let _ = std::fs::remove_dir_all(self.dir.join("identities").join(crate::app::folder_of(user)));
         self.remove_user_art(user);
-        tracing_note("an account's PCs went with it", &Who { id: user, ..Who::default() }, "");
+        tracing_note("an account's PCs went with it", &Who { id: user.to_owned(), ..Who::default() }, "");
     }
 }
 

@@ -299,7 +299,7 @@ pub async fn source(cx: Cx, name: &'static str, req: SourceRequest) -> Result<So
 
 /// `user.deleted`: forgets that person's PCs, certificates and pictures.
 pub async fn user_deleted(_cx: Cx, e: Event) -> Result<(), witty::Problem> {
-    if let Some(user) = e.data.get("user").and_then(Value::as_i64).filter(|u| *u > 0) {
+    if let Some(user) = e.data.get("user").and_then(Value::as_str).filter(|u| !u.is_empty()) {
         app().map_err(|f| f.problem())?.forget_user(user);
     }
     Ok(())

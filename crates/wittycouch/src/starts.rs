@@ -59,7 +59,7 @@ struct Entry {
 #[derive(Default)]
 struct Inner {
     next: u64,
-    by_user: HashMap<i64, Entry>,
+    by_user: HashMap<String, Entry>,
 }
 
 /// Every person's start in progress: one each, as one stream each is all anyone has.
@@ -72,25 +72,25 @@ impl Starts {
     }
 
     /// A person starts a game. One already on its way for them is cancelled: they have moved on.
-    pub fn begin(self: &Arc<Self>, user: i64) -> Start {
+    pub fn begin(self: &Arc<Self>, user: &str) -> Start {
         let mut g = self.lock();
         g.next += 1;
         let (id, cancel) = (g.next, CancelToken::new());
-        if let Some(old) = g.by_user.insert(user, Entry { id, phase: Phase::Starting, cancel: cancel.clone() }) {
+        if let Some(old) = g.by_user.insert(user.to_owned(), Entry { id, phase: Phase::Starting, cancel: cancel.clone() }) {
             old.cancel.cancel();
         }
-        Start { starts: self.clone(), user, id, cancel }
+        Start { starts: self.clone(), user: user.to_owned(), id, cancel }
     }
 
     /// What a person's start is waiting for, if one is on its way.
-    pub fn phase(&self, user: i64) -> Option<Phase> {
-        self.lock().by_user.get(&user).map(|e| e.phase)
+    pub fn phase(&self, user: &str) -> Option<Phase> {
+        self.lock().by_user.get(user).map(|e| e.phase)
     }
 
     /// Gives a person's start up, and waits (a moment) until it has let go, so the person can start
     /// again at once. Whether there was one to give up.
-    pub async fn cancel(&self, user: i64) -> bool {
-        let found = self.lock().by_user.get(&user).map(|e| e.cancel.cancel()).is_some();
+    pub async fn cancel(&self, user: &str) -> bool {
+        let found = self.lock().by_user.get(user).map(|e| e.cancel.cancel()).is_some();
         for _ in 0..40 {
             if self.phase(user).is_none() {
                 break;
@@ -104,7 +104,7 @@ impl Starts {
 /// One start on its way, until it is dropped.
 pub struct Start {
     starts: Arc<Starts>,
-    user: i64,
+    user: String,
     id: u64,
     cancel: CancelToken,
 }

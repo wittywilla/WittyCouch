@@ -137,12 +137,23 @@ pub struct PcApp {
     pub is_desktop: bool,
 }
 
+/// The name a person's files go by: a digest of their id, which may be any text and so can't be part of
+/// a path as it is.
+pub fn folder_of(user: &str) -> String {
+    use sha2::{Digest, Sha256};
+    use std::fmt::Write;
+    Sha256::digest(user).iter().take(16).fold(String::from("u"), |mut s, b| {
+        let _ = write!(s, "{b:02x}");
+        s
+    })
+}
+
 /// One running stream, and whose it is.
 pub struct Streaming {
     /// Its id.
     pub id: String,
     /// Whose it is.
-    pub user: i64,
+    pub user: String,
     /// Which of their PCs.
     pub host_id: i64,
     /// Its name.
@@ -155,13 +166,13 @@ pub struct Streaming {
 
 #[derive(Default)]
 pub(crate) struct State {
-    pub attempts: HashMap<i64, Vec<Instant>>,
+    pub attempts: HashMap<String, Vec<Instant>>,
     pub statuses: HashMap<i64, (Instant, PcState)>,
     pub pairs: HashMap<i64, Pairing>,
     pub apps: HashMap<i64, (Instant, Vec<PcApp>)>,
     pub wakes: HashMap<i64, Instant>,
-    pub finding: HashSet<i64>,
-    pub starting: HashSet<i64>,
+    pub finding: HashSet<String>,
+    pub starting: HashSet<String>,
     pub sessions: HashMap<String, Arc<Streaming>>,
 }
 
@@ -178,7 +189,7 @@ pub struct App {
     /// What each person's start is waiting for.
     pub starts: Arc<Starts>,
     pub(crate) transports: Arc<Transports>,
-    idents: Mutex<HashMap<i64, Arc<Identity>>>,
+    idents: Mutex<HashMap<String, Arc<Identity>>>,
     id_lock: tokio::sync::Mutex<()>,
     pub(crate) state: Mutex<State>,
 }
@@ -242,7 +253,7 @@ impl App {
             return true;
         }
         let mut st = self.st();
-        let list = st.attempts.entry(who.id).or_default();
+        let list = st.attempts.entry(who.id.clone()).or_default();
         list.retain(|t| t.elapsed() < ATTEMPTS_WINDOW);
         if list.len() >= ATTEMPTS_LIMIT {
             return false;
@@ -253,8 +264,8 @@ impl App {
 
     /// This person's own key and certificate, which their PCs pair with. Making one is an RSA key,
     /// which takes seconds on a small ARM NAS: it is made on its own thread, one at a time.
-    pub async fn identity(&self, user: i64) -> Res<Arc<Identity>> {
-        let known = || self.idents.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&user).cloned();
+    pub async fn identity(&self, user: &str) -> Res<Arc<Identity>> {
+        let known = || self.idents.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(user).cloned();
         if let Some(i) = known() {
             return Ok(i);
         }
@@ -262,20 +273,20 @@ impl App {
         if let Some(i) = known() {
             return Ok(i);
         }
-        let dir = self.dir.join("identities").join(format!("u{user}"));
+        let dir = self.dir.join("identities").join(folder_of(user));
         let made = tokio::task::spawn_blocking(move || Identity::load_or_create(dir)).await;
         let id = match made {
             Ok(Ok(i)) => Arc::new(i),
             Ok(Err(e)) => return Err(Fail::new(500, format!("this account's game PC certificate can't be read or made: {e}"))),
             Err(e) => return Err(Fail::new(500, format!("this account's game PC certificate can't be read or made: {e}"))),
         };
-        self.idents.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(user, id.clone());
+        self.idents.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(user.to_owned(), id.clone());
         Ok(id)
     }
 
     /// A client for one of this person's PCs, pinned to its certificate once it is paired.
     pub async fn client(&self, who: &Who, set: &Settings, h: &PcHost, pinned: bool) -> Res<Client> {
-        let id = self.identity(who.id).await?;
+        let id = self.identity(&who.id).await?;
         let mut c = Client::new(h.address.clone()).with_port(h.port).with_identity(id).with_policy(self.policy(who, set));
         if pinned && !h.cert.is_empty() {
             c = c.with_pinned_cert(h.cert.clone().into_bytes());
@@ -286,7 +297,7 @@ impl App {
     /// One of this person's PCs. Someone else's is "not found", as if it isn't there.
     pub fn host_for(&self, who: &Who, id: &str) -> Res<PcHost> {
         let id: i64 = id.parse().ok().filter(|n| *n > 0).ok_or_else(|| Fail::new(400, "bad id"))?;
-        self.store.host_of(who.id, id).ok_or_else(|| Fail::new(404, "not found"))
+        self.store.host_of(&who.id, id).ok_or_else(|| Fail::new(404, "not found"))
     }
 
     pub(crate) fn forget_status(&self, id: i64) {
@@ -353,7 +364,7 @@ pub fn state_for(paired: bool, r: Result<Info, Error>) -> PcState {
 }
 
 impl App {
-    pub(crate) fn idents_forget(&self, user: i64) {
-        self.idents.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&user);
+    pub(crate) fn idents_forget(&self, user: &str) {
+        self.idents.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(user);
     }
 }

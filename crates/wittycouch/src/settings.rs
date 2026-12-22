@@ -124,8 +124,8 @@ impl Settings {
 /// Who is asking.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Who {
-    /// The person's id; 0 or less is nobody.
-    pub id: i64,
+    /// The person's id, any text the server gives them; empty is nobody.
+    pub id: String,
     /// An administrator.
     pub admin: bool,
     /// adult, kids or guest; empty when the profile isn't known.
@@ -137,18 +137,13 @@ pub struct Who {
 impl Who {
     /// Who a host call says is asking.
     pub fn of(p: &Person) -> Self {
-        Self { id: p.id, admin: p.admin, kind: p.profile.clone().unwrap_or_default(), limited: !p.limits.is_empty() }
-    }
-
-    /// The id as text, for logs and file names.
-    pub fn id_string(&self) -> String {
-        self.id.to_string()
+        Self { id: p.id.clone(), admin: p.admin, kind: p.profile.clone().unwrap_or_default(), limited: !p.limits.is_empty() }
     }
 
     /// Administrators always. Otherwise it is an administrator's setting, and an account with limits
     /// set on it doesn't get it by default, since a PC's desktop is outside anything those limits can reach.
     pub fn allowed(&self, s: &Settings) -> bool {
-        if self.id <= 0 {
+        if self.id.is_empty() {
             return false;
         }
         if self.admin {

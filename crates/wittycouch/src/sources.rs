@@ -211,7 +211,7 @@ pub fn page(req: &SourceRequest, all: Vec<Row>) -> SourceAnswer {
     let total = all.len();
     let items: Vec<Row> = all.into_iter().skip(start).take(take).collect();
     let end = start + items.len();
-    SourceAnswer { next: (end < total).then(|| end.to_string()), items, total: Some(i64::try_from(total).unwrap_or(i64::MAX)) }
+    SourceAnswer { next: (end < total).then(|| end.to_string()), items, total: Some(i64::try_from(total).unwrap_or(i64::MAX)), ..Default::default() }
 }
 
 fn escape(s: &str) -> String {
@@ -261,12 +261,12 @@ impl App {
         if source == SETTINGS {
             return if who.admin { settings_rows(set) } else { Vec::new() };
         }
-        if who.id <= 0 || !who.allowed(set) {
+        if !who.allowed(set) {
             return Vec::new();
         }
         match source {
             HOSTS => {
-                let hosts = self.store.hosts_of(who.id);
+                let hosts = self.store.hosts_of(&who.id);
                 self.views_of(who, set, &hosts)
                     .await
                     .iter()
@@ -303,7 +303,7 @@ impl App {
                     .collect()
             }
             HOST | APPS => {
-                let Some(h) = param(req, "host").parse::<i64>().ok().and_then(|id| self.store.host_of(who.id, id)) else {
+                let Some(h) = param(req, "host").parse::<i64>().ok().and_then(|id| self.store.host_of(&who.id, id)) else {
                     return Vec::new();
                 };
                 if source == HOST { self.host_rows(who, set, &h).await } else { self.app_rows(who, set, &h, &param(req, "mode")).await }
@@ -398,7 +398,7 @@ impl App {
         // The desktop gives control of the whole PC, so it waits behind a switch. One that is
         // running is listed whatever the switch says.
         if !desktops.is_empty() {
-            let shown = self.store.shows_desktop(who.id);
+            let shown = self.store.shows_desktop(&who.id);
             games.push(desktop_switch(shown));
             games.extend(desktops.into_iter().filter(|r| shown || r.contains_key("trailing")));
         }

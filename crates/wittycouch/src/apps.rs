@@ -41,8 +41,8 @@ impl App {
     }
 
     /// Where one game's picture is kept.
-    pub fn art_path(&self, user: i64, host: i64, app: i64) -> PathBuf {
-        self.art_dir().join(format!("u{user}-h{host}-{app}.img"))
+    pub fn art_path(&self, user: &str, host: i64, app: i64) -> PathBuf {
+        self.art_dir().join(format!("{}-h{host}-{app}.img", crate::app::folder_of(user)))
     }
 
     fn art_files(&self, prefix: &str) -> Vec<PathBuf> {
@@ -52,9 +52,9 @@ impl App {
 
     /// Removes the pictures of what a PC no longer lists, as those numbers are the PC's to choose:
     /// one that keeps changing them could otherwise fill the disk.
-    fn drop_old_art(&self, user: i64, host: i64, keep: &[i64]) {
+    fn drop_old_art(&self, user: &str, host: i64, keep: &[i64]) {
         let kept: Vec<PathBuf> = keep.iter().map(|a| self.art_path(user, host, *a)).collect();
-        for f in self.art_files(&format!("u{user}-h{host}-")) {
+        for f in self.art_files(&format!("{}-h{host}-", crate::app::folder_of(user))) {
             if !kept.contains(&f) {
                 let _ = std::fs::remove_file(f);
             }
@@ -62,15 +62,15 @@ impl App {
     }
 
     /// Removes every picture of one PC.
-    pub fn remove_art(&self, user: i64, host: i64) {
-        for f in self.art_files(&format!("u{user}-h{host}-")) {
+    pub fn remove_art(&self, user: &str, host: i64) {
+        for f in self.art_files(&format!("{}-h{host}-", crate::app::folder_of(user))) {
             let _ = std::fs::remove_file(f);
         }
     }
 
     /// Removes every picture of one person's PCs.
-    pub fn remove_user_art(&self, user: i64) {
-        for f in self.art_files(&format!("u{user}-h")) {
+    pub fn remove_user_art(&self, user: &str) {
+        for f in self.art_files(&format!("{}-h", crate::app::folder_of(user))) {
             let _ = std::fs::remove_file(f);
         }
     }
@@ -94,7 +94,7 @@ impl App {
             .map(|app| {
                 let client = &client;
                 async move {
-                    let dst = self.art_path(who.id, h.id, app.id);
+                    let dst = self.art_path(&who.id, h.id, app.id);
                     // A picture already kept is used again: they hardly ever change, and asking for
                     // every one each time the list is read again keeps the PC busy. A fresh list reads them.
                     if !fresh
@@ -137,7 +137,7 @@ impl App {
             })
             .collect();
         let ids: Vec<i64> = list.iter().map(|a| a.id).collect();
-        self.drop_old_art(who.id, h.id, &ids);
+        self.drop_old_art(&who.id, h.id, &ids);
         self.st().apps.insert(h.id, (Instant::now(), out.clone()));
         Ok(out)
     }
@@ -157,7 +157,7 @@ impl App {
         self.user(who, set)?;
         let h = self.host_for(who, id)?;
         let app: i64 = app.parse().map_err(|_| Fail::new(400, "bad app"))?;
-        let data = tokio::fs::read(self.art_path(who.id, h.id, app)).await.map_err(|_| Fail::new(404, "no artwork"))?;
+        let data = tokio::fs::read(self.art_path(&who.id, h.id, app)).await.map_err(|_| Fail::new(404, "no artwork"))?;
         let content_type = if data.len() > 3 && data[0] == 0xff && data[1] == 0xd8 { "image/jpeg" } else { "image/png" };
         Ok(Art { data, content_type })
     }

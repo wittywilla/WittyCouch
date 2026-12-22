@@ -216,7 +216,7 @@ async fn the_desktop_waits_behind_a_switch() {
     rig.app.show_desktop(&adult(), &rig.set, true).unwrap();
     let (on, with) = listed().await;
     assert_eq!((on, with), (json!(true), without + 1));
-    assert!(!rig.app.store.shows_desktop(adult2().id), "each person's own");
+    assert!(!rig.app.store.shows_desktop(&adult2().id), "each person's own");
     rig.app.show_desktop(&adult(), &rig.set, false).unwrap();
     assert_eq!(listed().await, (json!(false), without));
 }

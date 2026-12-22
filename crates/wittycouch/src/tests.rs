@@ -27,26 +27,26 @@ use tokio::sync::mpsc;
 use wittycouch_gamestream::fake::Sunshine;
 use wittycouch_host::{Event, Input, OpusConfig, SendError, StreamConfig};
 
-pub fn who(id: i64, admin: bool, kind: &str, limited: bool) -> Who {
-    Who { id, admin, kind: kind.into(), limited }
+pub fn who(id: &str, admin: bool, kind: &str, limited: bool) -> Who {
+    Who { id: id.into(), admin, kind: kind.into(), limited }
 }
 pub fn admin() -> Who {
-    who(1, true, "adult", false)
+    who("1", true, "adult", false)
 }
 pub fn adult() -> Who {
-    who(2, false, "adult", false)
+    who("2", false, "adult", false)
 }
 pub fn adult2() -> Who {
-    who(3, false, "adult", false)
+    who("3", false, "adult", false)
 }
 pub fn kid() -> Who {
-    who(4, false, "kids", false)
+    who("4", false, "kids", false)
 }
 pub fn guest() -> Who {
-    who(5, false, "guest", false)
+    who("5", false, "guest", false)
 }
 pub fn limited() -> Who {
-    who(6, false, "adult", true)
+    who("6", false, "adult", true)
 }
 
 /// Everything the fake stream was asked, and what it can be made to say.
@@ -368,7 +368,7 @@ async fn each_persons_own() {
     let hb = rig.add(&f, &b).await;
     assert!(!hb.paired && hb.state == "not-paired", "the same PC for another account: {hb:?}");
     assert_eq!(code(rig.app.apps(&b, set, &hb.id.to_string(), false).await), 502, "apps with no pairing");
-    let (ia, ib) = (rig.app.identity(2).await.unwrap(), rig.app.identity(3).await.unwrap());
+    let (ia, ib) = (rig.app.identity("2").await.unwrap(), rig.app.identity("3").await.unwrap());
     assert!(ia.id != ib.id && ia.cert_pem != ib.cert_pem, "two accounts share a certificate");
     let r = rig.app.rename(&adult(), set, &id, "Den").await.unwrap();
     assert_eq!(r.name, "Den");
@@ -387,9 +387,9 @@ async fn each_persons_own() {
     assert!(rows[0]["route"].as_str().unwrap().starts_with("/page/wittycouch-play?item="), "{rows:?}");
     assert!(rig.app.rows(&kid(), set, crate::sources::HOSTS, &none_req()).await.is_empty(), "a kid's rows");
 
-    rig.app.forget_user(3);
+    rig.app.forget_user("3");
     assert!(rig.app.hosts(&b, set).await.unwrap().is_empty(), "after the account went");
-    assert!(!rig.dir.path().join("identities/u3").exists(), "its key stayed");
+    assert!(!rig.dir.path().join("identities").join(crate::app::folder_of("3")).exists(), "its key stayed");
     let gone = rig.app.remove(&adult(), set, &id).await.unwrap();
     assert!(gone["note"].as_str().unwrap().contains("paired devices"), "{gone}");
 }
@@ -408,11 +408,11 @@ async fn adding_and_removing() {
     let again = rig.add(&f, &adult()).await;
     assert_eq!(again.id, h.id);
     assert_eq!(rig.app.hosts(&adult(), &rig.set).await.unwrap().len(), 1);
-    let kept = rig.app.store.hosts_of(2);
+    let kept = rig.app.store.hosts_of("2");
     assert!(kept[0].created_at > 0 && kept[0].mac.is_empty());
     // The limit of 32 per person.
     for n in 0..crate::app::HOST_LIMIT {
-        rig.app.store.upsert(2, &format!("pc{n}"), "10.0.0.1", 0, &format!("uuid-{n}"), false).unwrap();
+        rig.app.store.upsert("2", &format!("pc{n}"), "10.0.0.1", 0, &format!("uuid-{n}"), false).unwrap();
     }
     assert_eq!(code(rig.app.add(&adult(), &rig.set, &format!("127.0.0.1:{}", f.port()), "").await), 409);
     // A long name is cut.
@@ -450,10 +450,10 @@ async fn wake_needs_what_it_needs() {
     assert!(rig.app.wake(&adult(), &rig.set, &id).unwrap()["note"].as_str().unwrap().contains("wake-up signal"));
     // At most once every ten seconds.
     assert!(rig.app.wake(&adult(), &rig.set, &id).unwrap().get("note").is_none());
-    let public = rig.app.store.upsert(2, "far", "8.8.8.8", 0, "far", true).unwrap();
+    let public = rig.app.store.upsert("2", "far", "8.8.8.8", 0, "far", true).unwrap();
     rig.app.store.set_mac(public.id, "aa:bb:cc:dd:ee:ff").unwrap();
     assert_eq!(code(rig.app.wake(&adult(), &rig.set, &public.id.to_string())), 409);
-    let none = rig.app.store.upsert(2, "none", "10.0.0.9", 0, "none", false).unwrap();
+    let none = rig.app.store.upsert("2", "none", "10.0.0.9", 0, "none", false).unwrap();
     assert_eq!(code(rig.app.wake(&adult(), &rig.set, &none.id.to_string())), 409);
 }
 
@@ -682,13 +682,22 @@ async fn removing_a_pc_ends_its_streams() {
     assert!(rig.host.stopped.load(Ordering::SeqCst));
 }
 
+#[test]
+fn an_id_of_any_text_makes_a_safe_name_of_its_own() {
+    use crate::app::folder_of;
+    let ids = ["2", "../../etc", "a/b\\c", "CON", "é ü", "2 ", &"x".repeat(128)];
+    let names: std::collections::BTreeSet<_> = ids.iter().map(|i| folder_of(i)).collect();
+    assert_eq!(names.len(), ids.len(), "each its own");
+    assert!(names.iter().all(|n| n.len() == 33 && n.bytes().all(|b| b.is_ascii_alphanumeric())), "{names:?}");
+}
+
 #[tokio::test]
 async fn an_account_that_goes_takes_its_streams() {
     let rig = Rig::new();
     let f = fake_pc().await;
     let id = rig.paired(&f, &adult()).await;
     let st = rig.app.play(&adult(), &rig.set, &id.to_string(), "7", Default::default()).await.unwrap();
-    rig.app.forget_user(2);
+    rig.app.forget_user("2");
     for _ in 0..100 {
         if rig.app.session(&adult(), &st.id).is_err() {
             break;
@@ -697,7 +706,7 @@ async fn an_account_that_goes_takes_its_streams() {
     }
     assert_eq!(code(rig.app.session(&adult(), &st.id).map(drop)), 404);
     assert!(rig.app.hosts(&adult(), &rig.set).await.unwrap().is_empty());
-    assert!(!rig.dir.path().join("identities/u2").exists());
+    assert!(!rig.dir.path().join("identities").join(crate::app::folder_of("2")).exists());
 }
 
 #[test]
