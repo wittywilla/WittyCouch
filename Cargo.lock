@@ -734,7 +734,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1752,7 +1752,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2136,10 +2136,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2615,17 +2615,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "wittycouch-harden"
+version = "0.5.0"
+source = "git+https://github.com/wittywilla/WittyCouchHost?rev=3e51c56048e25f46ddcfee55a32763b35b591097#3e51c56048e25f46ddcfee55a32763b35b591097"
+dependencies = [
+ "landlock",
+ "rustix",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "wittycouch-host"
 version = "0.5.0"
-source = "git+https://github.com/wittywilla/WittyCouchHost?rev=35baf611c2bc20ef68300915d01a90b9b5f3fa33#35baf611c2bc20ef68300915d01a90b9b5f3fa33"
+source = "git+https://github.com/wittywilla/WittyCouchHost?rev=3e51c56048e25f46ddcfee55a32763b35b591097#3e51c56048e25f46ddcfee55a32763b35b591097"
 dependencies = [
  "aes 0.9.4",
  "aes-gcm",
  "bytes",
  "cbc",
- "landlock",
- "rustix",
  "tokio",
+ "wittycouch-harden",
 ]
 
 [[package]]
