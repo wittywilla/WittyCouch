@@ -8,14 +8,15 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use rand_core::OsRng;
+use getrandom::SysRng;
+use getrandom::rand_core::UnwrapErr;
 use rcgen::{CertificateParams, DistinguishedName, DnType, ExtendedKeyUsagePurpose, KeyPair, KeyUsagePurpose, SerialNumber};
 use rsa::pkcs1v15::{Signature, SigningKey, VerifyingKey};
 use rsa::pkcs8::{DecodePrivateKey, DecodePublicKey, EncodePrivateKey};
-use rsa::sha2::Sha256;
 use rsa::signature::{SignatureEncoding, Signer, Verifier};
 use rsa::traits::PublicKeyParts;
 use rsa::{RsaPrivateKey, RsaPublicKey};
+use sha2::Sha256;
 use x509_cert::Certificate;
 use x509_cert::der::{Decode, Encode};
 
@@ -91,13 +92,13 @@ pub(crate) fn pem_encode(label: &'static str, der: &[u8]) -> Vec<u8> {
 /// The signature bytes of a certificate: pairing mixes them into its hashes.
 pub(crate) fn cert_signature(der: &[u8]) -> Option<Vec<u8>> {
     let c = Certificate::from_der(der).ok()?;
-    Some(c.signature.raw_bytes().to_vec())
+    Some(c.signature().raw_bytes().to_vec())
 }
 
 /// Checks that `sig` signs `msg` (with SHA-256) under the certificate's key.
 pub(crate) fn verify_signed(cert_der: &[u8], msg: &[u8], sig: &[u8]) -> bool {
     let Ok(c) = Certificate::from_der(cert_der) else { return false };
-    let spki = &c.tbs_certificate.subject_public_key_info;
+    let spki = &c.tbs_certificate().subject_public_key_info();
     const EC: &str = "1.2.840.10045.2.1";
     const RSA: &str = "1.2.840.113549.1.1.1";
     match spki.algorithm.oid.to_string().as_str() {
@@ -128,7 +129,7 @@ pub(crate) fn sign(key: &RsaPrivateKey, msg: &[u8]) -> Vec<u8> {
 
 /// SHA-256 of a certificate in PEM form, in hex, for showing to an admin. Empty if it isn't one.
 pub fn cert_fingerprint(cert_pem: &[u8]) -> String {
-    use sha2::{Digest, Sha256};
+    use sha2::Digest;
     let Some(der) = pem_decode(cert_pem) else { return String::new() };
     if Certificate::from_der(&der).is_err() {
         return String::new();
@@ -140,7 +141,7 @@ impl Identity {
     /// Makes a new certificate. GameStream expects RSA, and a PC keeps a certificate for as long
     /// as it stays paired, so this one lasts twenty years.
     pub fn new() -> Result<Identity> {
-        let key = RsaPrivateKey::new(&mut OsRng, 2048).map_err(other)?;
+        let key = RsaPrivateKey::new(&mut UnwrapErr(SysRng), 2048).map_err(other)?;
         let der = make_cert(&key, DEVICE_NAME, 365 * 20 + 5, true, false)?;
         Identity::from_parts(
             hex_encode(&random::<8>()),
@@ -154,7 +155,7 @@ impl Identity {
         let key_der = pem_decode(&key_pem).ok_or_else(|| Error::msg("the identity's key isn't PEM"))?;
         let cert = Certificate::from_der(&cert_der).map_err(other)?;
         let key = RsaPrivateKey::from_pkcs8_der(&key_der).map_err(|_| Error::msg("the rig identity's key is not RSA"))?;
-        let spki = cert.tbs_certificate.subject_public_key_info.to_der().map_err(other)?;
+        let spki = cert.tbs_certificate().subject_public_key_info().to_der().map_err(other)?;
         let public = RsaPublicKey::from_public_key_der(&spki).map_err(|_| Error::msg("the rig identity's certificate is not RSA"))?;
         if public.n() != key.n() || public.e() != key.e() {
             return Err(Error::msg("the identity's certificate doesn't belong to its key"));
@@ -163,7 +164,7 @@ impl Identity {
             id: id.trim().to_string(),
             cert_pem,
             dir: None,
-            signature: cert.signature.raw_bytes().to_vec(),
+            signature: cert.signature().raw_bytes().to_vec(),
             cert_der,
             key_der,
             key: Arc::new(key),
