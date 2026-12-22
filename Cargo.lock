@@ -2392,7 +2392,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 [[package]]
 name = "witty"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=757b9e3b4da5c2e74aa0521a0e726f5793bb5886#757b9e3b4da5c2e74aa0521a0e726f5793bb5886"
+source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=7941de8bd058140ad179b49237d2faf63f1659a2#7941de8bd058140ad179b49237d2faf63f1659a2"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2406,13 +2406,14 @@ dependencies = [
  "tokio-tungstenite 0.30.0",
  "tower-http",
  "witty-api",
+ "witty-doc",
  "witty-screens",
 ]
 
 [[package]]
 name = "witty-api"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=757b9e3b4da5c2e74aa0521a0e726f5793bb5886#757b9e3b4da5c2e74aa0521a0e726f5793bb5886"
+source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=7941de8bd058140ad179b49237d2faf63f1659a2#7941de8bd058140ad179b49237d2faf63f1659a2"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2428,9 +2429,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "witty-doc"
+version = "0.10.0-alpha"
+source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=7941de8bd058140ad179b49237d2faf63f1659a2#7941de8bd058140ad179b49237d2faf63f1659a2"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "witty-screens"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=757b9e3b4da5c2e74aa0521a0e726f5793bb5886#757b9e3b4da5c2e74aa0521a0e726f5793bb5886"
+source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=7941de8bd058140ad179b49237d2faf63f1659a2#7941de8bd058140ad179b49237d2faf63f1659a2"
 dependencies = [
  "flate2",
  "jiff",
@@ -2491,17 +2500,17 @@ dependencies = [
 [[package]]
 name = "wittycouch-harden"
 version = "0.5.0"
-source = "git+https://github.com/wittywilla/WittyCouchHost?rev=72f1b052957be46c3f7dccf52c1183639e462c28#72f1b052957be46c3f7dccf52c1183639e462c28"
+source = "git+https://github.com/wittywilla/WittyCouchHost?rev=4efa6aecd6b6d3b0e8950dcfd22e793166c3e222#4efa6aecd6b6d3b0e8950dcfd22e793166c3e222"
 dependencies = [
  "landlock",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
 name = "wittycouch-host"
 version = "0.5.0"
-source = "git+https://github.com/wittywilla/WittyCouchHost?rev=72f1b052957be46c3f7dccf52c1183639e462c28#72f1b052957be46c3f7dccf52c1183639e462c28"
+source = "git+https://github.com/wittywilla/WittyCouchHost?rev=4efa6aecd6b6d3b0e8950dcfd22e793166c3e222#4efa6aecd6b6d3b0e8950dcfd22e793166c3e222"
 dependencies = [
  "aes",
  "aes-gcm",
