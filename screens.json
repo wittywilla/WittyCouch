@@ -1,0 +1,456 @@
+{
+  "$schema": "https://schemas.wittymediaserver.com/sdui/9/module-ui.json",
+  "sdui": 9,
+  "module": "wittycouch",
+  "theme": {
+    "label": "Game PCs",
+    "tokens": {
+      "accent": "#7F46B8"
+    }
+  },
+  "sources": [
+    {
+      "type": "wittycouch.hosts",
+      "label": "Your game PCs",
+      "description": "The person's own PCs running a game-stream server, each with how it is (online, running a game, asleep, needs pairing), opening its page. Nothing for a profile this isn't turned on for.",
+      "icon": "devices",
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Your PCs"
+    },
+    {
+      "type": "wittycouch.found",
+      "label": "PCs on this network",
+      "description": "The PCs that answer on this server's network, each with a row that adds it (or says it was added), so no address has to be typed. It looks for a few seconds.",
+      "icon": "search",
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Find PCs on this network"
+    },
+    {
+      "type": "wittycouch.host",
+      "label": "A game PC",
+      "description": "One of the person's PCs: how it is, then what can be done: wake it, end what's running, pair it (with the PIN to type in while it waits), remove it.",
+      "icon": "devices",
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "params": [
+        {
+          "name": "host",
+          "type": "ref",
+          "label": "PC",
+          "help": "The PC's ID, $item on its page.",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "wittycouch.apps",
+      "label": "A game PC's games",
+      "description": "What a paired PC offers, its desktop last. Playing in the page is for browsers and desktop apps; on a TV or phone a row says to open Moonlight, where the PC appears once it is paired with Moonlight too.",
+      "icon": "game",
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "params": [
+        {
+          "name": "host",
+          "type": "ref",
+          "label": "PC",
+          "help": "The PC's ID, $item on its page.",
+          "required": true
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "label": "Mode",
+          "help": "play: rows open the player. client: rows say to use Moonlight."
+        }
+      ],
+      "title": "Games"
+    },
+    {
+      "type": "wittycouch.settings",
+      "label": "Game PCs settings",
+      "description": "Who can use Game PCs, which PCs may be reached and how streams leave this server, each saved as it is changed. Nothing for anyone but an administrator.",
+      "icon": "settings",
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Settings"
+    },
+    {
+      "type": "wittycouch.install",
+      "label": "Where to get a client app",
+      "description": "The client app a device uses to play a PC's games where a page can't: a row that opens the app's own download page, with its licence. The apps are other people's projects and are only linked to.",
+      "icon": "download",
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "params": [
+        {
+          "name": "os",
+          "type": "string",
+          "label": "Device",
+          "help": "android, androidtv, firetv, ios or tvos.",
+          "required": true
+        }
+      ],
+      "title": "Get the app"
+    }
+  ],
+  "commands": [
+    {
+      "op": "wittycouch:host.add",
+      "label": "Add this PC",
+      "description": "Game PCs: adds a PC to the person's own list (item: its address, as the network found it). It has to answer as a game-stream server."
+    },
+    {
+      "op": "wittycouch:host.wake",
+      "label": "Wake it up",
+      "description": "Game PCs: sends a wake-up signal to one of the person's PCs (item: its ID)."
+    },
+    {
+      "op": "wittycouch:host.quit",
+      "label": "End what's running",
+      "description": "Game PCs: ends the game running on one of the person's PCs (item: its ID)."
+    },
+    {
+      "op": "wittycouch:host.pair",
+      "label": "Pair this PC",
+      "description": "Game PCs: starts pairing one of the person's PCs (item: its ID). The PC's page shows the PIN to type in."
+    },
+    {
+      "op": "wittycouch:host.pairCancel",
+      "label": "Stop pairing",
+      "description": "Game PCs: stops waiting for a PIN (item: the PC's ID)."
+    },
+    {
+      "op": "wittycouch:host.remove",
+      "label": "Remove",
+      "description": "Game PCs: takes a PC off the person's list (item: its ID). The PC keeps this server on its own list until someone removes it there."
+    },
+    {
+      "op": "wittycouch:apps.desktop",
+      "label": "Show the desktop too",
+      "description": "Game PCs: lists a PC's desktop among its games, or leaves it out, for the person (params.value)."
+    },
+    {
+      "op": "wittycouch:apps.refresh",
+      "label": "Read the list again",
+      "description": "Game PCs: asks one of the person's PCs for its games and their pictures again (item: its ID)."
+    }
+  ],
+  "navigation": [
+    {
+      "id": "wittycouch",
+      "label": "Game PCs",
+      "icon": "devices",
+      "type": "page",
+      "page": "wittycouch",
+      "placement": {
+        "desktop": "more",
+        "phone": "more",
+        "tablet": "more",
+        "tv": "more",
+        "web": "more"
+      }
+    }
+  ],
+  "pages": [
+    {
+      "id": "wittycouch",
+      "kind": "custom",
+      "title": "Game PCs",
+      "icon": "devices",
+      "scope": "wittycouch",
+      "description": "A person's Game PCs on every app: their PCs, opening each one's page, and the PCs on this server's network to add with a press. Where the app can show module views, adding a PC by its address and what to install are on the page too.",
+      "sections": [
+        {
+          "id": "intro",
+          "component": "Text",
+          "props": {
+            "text": "Play the games on a PC running Sunshine. Each PC pairs once, with a PIN typed on that PC, and your pairings are yours alone."
+          }
+        },
+        {
+          "id": "pcs",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "No PCs yet. Find one on this network below.",
+            "focusable": true,
+            "title": "Your PCs"
+          },
+          "source": {
+            "type": "wittycouch.hosts"
+          }
+        },
+        {
+          "id": "found",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "None answered. A PC elsewhere is added by its address, in a browser or desktop app.",
+            "focusable": true,
+            "title": "Find PCs on this network"
+          },
+          "source": {
+            "type": "wittycouch.found"
+          }
+        },
+        {
+          "id": "needs",
+          "component": "Notice",
+          "props": {
+            "text": "The PC needs Sunshine, a free program its owner installs. A PC over the internet is added by its address, in a browser.",
+            "tone": "info"
+          }
+        },
+        {
+          "id": "settings",
+          "component": "Button",
+          "props": {
+            "label": "Settings",
+            "variant": "secondary",
+            "to": "/page/wittycouch-settings"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "add",
+          "component": "NativeView",
+          "props": {
+            "view": "wittycouch.add"
+          },
+          "children": [
+            {
+              "id": "add-elsewhere",
+              "component": "Notice",
+              "props": {
+                "text": "To add a PC by its address, open Game PCs in the web or desktop app. PCs on this network are found and listed above.",
+                "tone": "info"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittycouch-settings",
+      "kind": "custom",
+      "title": "Game PCs settings",
+      "icon": "settings",
+      "scope": "wittycouch",
+      "description": "The administrator's settings for Game PCs, each saved as it is changed.",
+      "sections": [
+        {
+          "id": "about",
+          "component": "Text",
+          "props": {
+            "text": "These are for the whole server. An administrator changes them."
+          }
+        },
+        {
+          "id": "settings",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "Only an administrator can see these.",
+            "focusable": true,
+            "title": "Settings"
+          },
+          "source": {
+            "type": "wittycouch.settings"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wittycouch-host",
+      "kind": "custom",
+      "title": "{name}",
+      "icon": "devices",
+      "scope": "wittycouch",
+      "description": "One of a person's Game PCs: wake it, end what's running, pair it with the PIN to type in, remove it, and its games. Opened with ?item=<its id>&name=<its name>.",
+      "sections": [
+        {
+          "id": "pc",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "This PC isn't on your list.",
+            "focusable": true,
+            "title": ""
+          },
+          "source": {
+            "type": "wittycouch.host",
+            "host": "$item"
+          }
+        },
+        {
+          "id": "apps",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "Its games appear once it's paired and on.",
+            "focusable": true,
+            "title": "Games"
+          },
+          "source": {
+            "type": "wittycouch.apps",
+            "host": "$item",
+            "mode": "play"
+          },
+          "when": {
+            "platform": [
+              "web",
+              "desktop"
+            ]
+          }
+        },
+        {
+          "id": "apps-client",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "Its games appear once it's paired and on.",
+            "focusable": true,
+            "title": "Games"
+          },
+          "source": {
+            "type": "wittycouch.apps",
+            "host": "$item",
+            "mode": "client"
+          },
+          "when": {
+            "platform": [
+              "android",
+              "ios",
+              "tvos",
+              "androidtv",
+              "visionos",
+              "quest"
+            ]
+          }
+        },
+        {
+          "id": "install-android",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "Nothing to install here.",
+            "focusable": true,
+            "title": "Play on this device"
+          },
+          "source": {
+            "type": "wittycouch.install",
+            "os": "android"
+          },
+          "when": {
+            "platform": [
+              "android",
+              "androidtv"
+            ]
+          }
+        },
+        {
+          "id": "install-ios",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "Nothing to install here.",
+            "focusable": true,
+            "title": "Play on this device"
+          },
+          "source": {
+            "type": "wittycouch.install",
+            "os": "ios"
+          },
+          "when": {
+            "platform": [
+              "ios"
+            ]
+          }
+        },
+        {
+          "id": "install-tvos",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "Nothing to install here.",
+            "focusable": true,
+            "title": "Play on this device"
+          },
+          "source": {
+            "type": "wittycouch.install",
+            "os": "tvos"
+          },
+          "when": {
+            "platform": [
+              "tvos"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "wittycouch-play",
+      "kind": "custom",
+      "title": "{name}",
+      "icon": "game",
+      "scope": "wittycouch",
+      "frame": "fullscreen",
+      "description": "Plays one game of a person's PC in the page. Opened with ?item=<the PC's id>&of=<the game's id>&name=<its title>.",
+      "sections": [
+        {
+          "id": "player",
+          "component": "NativeView",
+          "props": {
+            "view": "wittycouch.play",
+            "host": "$item",
+            "app": "$of",
+            "title": "$name"
+          },
+          "children": [
+            {
+              "id": "play-elsewhere",
+              "component": "Notice",
+              "props": {
+                "text": "This app can't play games in the page yet. Play from the web or desktop app, or end the game here.",
+                "tone": "info"
+              }
+            },
+            {
+              "id": "quit",
+              "component": "Button",
+              "props": {
+                "label": "End what's running",
+                "variant": "primary",
+                "op": "wittycouch:host.quit",
+                "item": "$item"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

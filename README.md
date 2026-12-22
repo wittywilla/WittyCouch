@@ -23,13 +23,13 @@ It isn't part of, or made by, the Moonlight or Sunshine projects.
 - **Finds PCs** and pairs with them using a PIN, with the PC's certificate pinned.
 - **Lists a PC's games,** and starts, resumes and quits them. It can wake a PC.
 - **Plays them in the page** with controllers, keyboard, mouse and touch. Frames travel over WebRTC and aren't decoded or re-encoded on the server.
-- **Hands off to the separately installed Moonlight app** on a device that can't play in a page.
+- **Points to the separately installed Moonlight app** on a device that can't play in a page.
 
-Playing needs WittyCouch Host, a separate program. Without it, everything but playing still works. It connects to a PC someone else may run, and what that PC offers isn't provided or checked. No games come with it.
+The stream library, WittyCouch Host, is linked into the module: there is nothing else to install on the server. It connects to a PC someone else may run, and what that PC offers isn't provided or checked. No games come with it.
 
 How to use it is in **Help** inside WittyMediaServer: see Game PCs.
 
-It owns the whole feature (module API 6): its routes at `/api/modules/wittycouch/…`, each person's PCs in its own database, their keys and the PCs' pictures in its own folder, its settings, the Game PCs screens in the web app, and SDUI pages (`wittycouch`, `wittycouch-host`) that every other app draws, the Apple TV and Android TV apps among them.
+It owns the whole feature (module API 6): its routes at `/api/v2/modules/wittycouch/…`, each person's PCs in its own database, their keys and the PCs' pictures in its own folder, its settings, the Game PCs screens in the web app, and SDUI pages (`wittycouch`, `wittycouch-host`) that every other app draws, the Apple TV and Android TV apps among them.
 
 ## How to get it
 
@@ -64,86 +64,50 @@ WittyCouch Host has no FreeBSD build, so on FreeBSD the store says so in place o
 
 ## Building and testing
 
-You need Go 1.26 or newer. In a worktree, first run the copy of `dev-modules.mjs` kept above the repositories (`node D:/projects/dev-modules.mjs` on the development machine). It writes a `go.work` that git ignores, so the checkout builds against the repositories beside it. Never run `go work use`.
+You need Rust (`rustup`) and Node.js 22, as CI uses, and `witty` from WittyModule.
 
 ```bash
-go vet ./...
+cargo build --release -p wittycouch
 ```
 
 ```bash
-go test ./... -count=1
+npm install && npm test
 ```
 
 ```bash
-go run github.com/wittywilla/wittymodule/cmd/wittymodule check .
-```
-
-The last one checks the manifest. On the same tool, `pack -targets linux/amd64 -out release .` builds a release for one system. CI also builds for every system.
-
-```bash
-npm install
+cargo test --workspace
 ```
 
 ```bash
-npm test
+witty check --strict
 ```
 
-```bash
-npm run build:bundle
-```
-
-Automated tests run `gamestream` against the stand-in for Sunshine in `gamestream/fake`, and `relay` over real WebRTC with a stand-in for the host program. To test against a real Sunshine:
+`npm test` builds the two views (esbuild, into `web/dist`) and runs their tests; `witty check` needs them built. The Rust tests run against a stand-in for Sunshine and real WebRTC with a stand-in for the host program. To test against a real Sunshine:
 
 ```bash
-WITTYCOUCH_REAL=127.0.0.1 WITTYCOUCH_USER=name WITTYCOUCH_PASS=secret go test ./gamestream -run TestRealSunshine -v
-```
-
-```bash
-WITTYCOUCH_REAL=127.0.0.1 WITTYCOUCH_USER=name WITTYCOUCH_PASS=secret WITTYCOUCH_HOST=/path/to/wittycouch-host go test ./relay -run TestRealStream -v
+WITTYCOUCH_REAL=127.0.0.1 WITTYCOUCH_USER=name WITTYCOUCH_PASS=secret cargo test --test real -- --ignored
 ```
 
 | Part | What for |
 |---|---|
-| `gamestream` | A PC's client API: `Browse`, `Rig.Pair`, `Apps`, `AppImage`, `Launch`, `Resume`, `Quit`, `Wake`, and the rules on which addresses may be reached |
-| `relay` | Runs WittyCouch Host and carries its frames to a browser over WebRTC, and input back |
-| `api` | Its routes (`service.Config.HTTP`), its SDUI sources, its lifecycle, and following the server's events |
-| `store` | Its own SQLite database, in the module's data folder |
-| `ui` | Its SDUI (`sdui.json`, written with `go test ./ui -update-sdui`): the Game PCs pages, their sources and commands, and its settings |
-| `web` | The player, and the screens in the web app (`web/app`, `register`) |
-| `plan.go` | What each device can do when it can't play in a page |
+| `crates/wittycouch-gamestream` | A PC's client API: finding, pairing, its games, starting and ending one, waking it, and the rules on which addresses may be reached |
+| `crates/wittycouch` | The module: its routes, sources and commands, each person's PCs, and the relay that carries WittyCouch Host's frames to a browser over WebRTC and input back |
+| `web` | The player and the page to add a PC |
 
-`npm run build:bundle` uses WittyModule's builder (`kit/web/build-bundle.mjs`, from `WITTYMODULE` or `../WittyModule`); `npm test` checks the web part against `integration.json` and the app's shared parts.
-
-**Working on a Mac?** Start with WittyMediaServer's [MAC-START-HERE.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/MAC-START-HERE.md): what to install, what to clone, and every Mac task in order: this module's is item 7.1 (wittywilla/WittyMediaServer#571).
+How each 0.9 behaviour was carried over, and what is not proven, is in [docs/RUST-PORT.md](docs/RUST-PORT.md).
 
 ## Licence
 
-GNU Affero General Public License v3.0 (or later): see [LICENSE](LICENSE) and [NOTICE](NOTICE). If you redistribute it or build on it, please keep the NOTICE attribution. It contains no Moonlight or Sunshine code. Linked in: pion/webrtc and its dependencies (MIT).
+GNU Affero General Public License v3.0 (or later): see [LICENSE](LICENSE) and [NOTICE](NOTICE). If you redistribute it or build on it, please keep the NOTICE attribution. It contains no Moonlight or Sunshine code. Each package carries the licences of the libraries it is built with.
 
 To stream, it starts WittyCouch Host, a separate program under the AGPL-3.0-or-later with Moonlight-derived parts under the GPL-3.0, built on [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c). The two only exchange the messages in that program's `PROTOCOL.md`, over pipes. Moonlight and Sunshine are GPL-3.0 programs. Each release archive carries a `THIRD-PARTY-NOTICES.txt` for what its programs link.
 
+<!-- witty -->
+## Releases
 
-<!-- module-kit -->
-## Releasing
-
-A version tag builds a program for every platform, signs the checksum list, and publishes a release that servers can install.
-
-Versions move in small steps as work lands. `go run github.com/wittywilla/wittymodule/cmd/wittymodule@v0.6.0 bump .` raises it
-everywhere it is written (add `-part minor` for a bigger step). A bump isn't a release: nothing is
-tagged or published until you tag it. CI fails when code changed since the last tag and the version
-didn't, because tags never move.
-
-To release:
-
-1. Check that `version` in `module.json` is the one to publish, with the bump committed.
-2. Tag that commit and push the tag: `git tag vX.Y.Z`, then `git push origin vX.Y.Z`. A tag with a
-   suffix, such as `v1.2.0-beta`, is published as a prerelease.
-3. Watch the *Actions* tab. The signing step uses the `WMS_SIGNING_KEY` secret of the `release` environment, and nothing is published without it.
-
-To take a version back, run the *withdraw* workflow from the *Actions* tab. It adds the version to a signed list on the release tagged `withdrawals`, which servers read.
-
-Licensed under AGPL-3.0-or-later: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-<!-- /module-kit -->
+A `v<version>` tag that matches `witty.json` builds the packages, signs them and publishes a release
+(`.github/workflows/release.yml`). The *withdraw* workflow on the *Actions* tab takes a version back.
+<!-- /witty -->
 
 ## Legal
 
