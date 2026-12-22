@@ -55,13 +55,29 @@
   },
   "routes": "api.json",
   "settings": "settings.json",
-  "settingsPages": [
-    {
-      "id": "wittycouch",
-      "title": "Game PCs",
-      "keywords": ["game", "stream", "controller", "pairing"]
-    }
-  ],
+  "extends": {
+    "menus": [
+      {
+        "id": "wittycouch",
+        "menu": "account",
+        "label": "Game PCs",
+        "icon": "devices",
+        "run": {
+          "page": "wittycouch"
+        }
+      },
+      {
+        "id": "wittycouch-settings",
+        "menu": "admin",
+        "label": "Game PC settings",
+        "icon": "settings",
+        "admin": true,
+        "run": {
+          "page": "wittycouch-settings"
+        }
+      }
+    ]
+  },
   "ui": {
     "documents": [
       "screens.json"
