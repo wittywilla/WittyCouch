@@ -91,12 +91,12 @@ pub fn connect_message(who: &Who, err: &Error) -> String {
         return "That address isn't allowed here.".into();
     }
     if !who.admin {
-        return "That PC didn't answer as a Sunshine server. Check the address, that it's on, and that Sunshine is running.".into();
+        return "That PC didn't answer as a game-streaming host. Check the address, that it's on, and that the host is running.".into();
     }
     match err {
-        Error::Refused => "That PC is on, but Sunshine isn't running on it.".into(),
-        Error::BadAnswer => "Something answered at that address, but it isn't Sunshine.".into(),
-        _ => "That PC didn't answer. Check the address, that it's on, and that Sunshine is running.".into(),
+        Error::Refused => "That PC is on, but its game-streaming host isn't running.".into(),
+        Error::BadAnswer => "Something answered at that address, but it isn't a game-streaming host.".into(),
+        _ => "That PC didn't answer. Check the address, that it's on, and that its game-streaming host is running.".into(),
     }
 }
 
@@ -165,7 +165,10 @@ impl App {
             }
         };
         if port != 0 && port != DEFAULT_PORT && !who.admin && !set.custom_ports {
-            return Err(Fail::new(400, "This server only connects to Sunshine's usual port. Ask whoever runs it to allow others."));
+            return Err(Fail::new(
+                400,
+                "This server only connects to a game-streaming host's usual port. Ask whoever runs it to allow others.",
+            ));
         }
         let policy = self.policy(who, set);
         match reach {

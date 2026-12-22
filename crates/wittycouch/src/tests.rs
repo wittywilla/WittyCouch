@@ -6,6 +6,7 @@
 //! are in `tests/` (`npm test`).
 
 mod browser;
+mod real;
 mod relay;
 mod screens;
 

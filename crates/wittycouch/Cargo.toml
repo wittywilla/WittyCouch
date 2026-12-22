@@ -20,7 +20,7 @@ str0m = { version = "0.26", default-features = false, features = ["rust-crypto"]
 tokio = { version = "1", features = ["macros", "rt", "sync", "time", "net", "io-util", "fs"] }
 witty = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
 wittycouch-gamestream = { path = "../wittycouch-gamestream" }
-wittycouch-host = { git = "https://github.com/wittywilla/WittyCouchHost", rev = "35baf611c2bc20ef68300915d01a90b9b5f3fa33" }
+wittycouch-host = { git = "https://github.com/wittywilla/WittyCouchHost", rev = "3e51c56048e25f46ddcfee55a32763b35b591097" }
 
 [dev-dependencies]
 tempfile = "3"

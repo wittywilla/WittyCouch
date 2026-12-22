@@ -1,7 +1,7 @@
 {
   "name": "@wittywilla/wittycouch",
   "version": "0.6.0",
-  "description": "The pages of WittyCouch: the player for game streams from any PC running Sunshine, with controllers, keyboard, mouse and touch, and the page to add a PC. Views of module API 7.",
+  "description": "The pages of WittyCouch: the player for game streams from a game-streaming PC, with controllers, keyboard, mouse and touch, and the page to add a PC. Views of module API 7.",
   "license": "AGPL-3.0-or-later",
   "author": "WittyWilla (https://github.com/wittywilla)",
   "type": "module",

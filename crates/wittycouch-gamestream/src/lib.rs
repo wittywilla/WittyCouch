@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The control client for a game PC that runs a GameStream-compatible server: finding it, pairing
+//! The control client for a game PC that runs a game-streaming server: finding it, pairing
 //! with it, listing what it offers and starting it. Written from the protocol, and talks over the
 //! network only. The stream itself is another crate's job: what [`Client::launch`] and
 //! [`Client::resume`] return (the RTSP address and the input key) is what that crate needs.

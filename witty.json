@@ -9,7 +9,7 @@
   "status": "stable",
   "api": "7",
   "server": ">=0.10.0-alpha",
-  "summary": "Play the games on any PC running Sunshine, in your browser.",
+  "summary": "Play the games of a game-streaming PC, in your browser.",
   "description": "docs/description.md",
   "categories": [
     "games"
@@ -55,6 +55,13 @@
   },
   "routes": "api.json",
   "settings": "settings.json",
+  "settingsPages": [
+    {
+      "id": "wittycouch",
+      "title": "Game PCs",
+      "keywords": ["game", "stream", "controller", "pairing"]
+    }
+  ],
   "ui": {
     "documents": [
       "screens.json"

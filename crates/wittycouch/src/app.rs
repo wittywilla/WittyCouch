@@ -327,7 +327,8 @@ impl App {
         };
         if !who.admin && matches!(view.state.as_str(), "asleep" | "no-sunshine") {
             // Whether something refused or never answered is how ports get scanned.
-            view = PcState::new("asleep", "This PC isn't answering. It may be asleep or off, or Sunshine may not be running.");
+            view =
+                PcState::new("asleep", "This PC isn't answering. It may be asleep or off, or its game-streaming host may not be running.");
         }
         let mut st = self.st();
         if view.current_app > 0
@@ -351,15 +352,17 @@ pub fn state_for(paired: bool, r: Result<Info, Error>) -> PcState {
             s
         }
         Ok(_) => PcState::new("online", "Ready to play."),
-        Err(Error::Refused) => PcState::new("no-sunshine", "This PC is on, but Sunshine isn't running on it. Start Sunshine on that PC."),
+        Err(Error::Refused) => {
+            PcState::new("no-sunshine", "This PC is on, but its game-streaming host isn't running. Start it on that PC.")
+        }
         Err(Error::NoAnswer) => PcState::new("asleep", "This PC isn't answering. It's asleep, turned off, or not on this network."),
         Err(Error::NotPaired) => PcState::new("not-paired", "This PC no longer trusts this server, so it has to be paired again."),
         Err(Error::CertChanged) => PcState::new(
             "cert-changed",
-            "Something other than the PC you paired with answered at that address, so it wasn't trusted. If you reinstalled Sunshine, pair it again. If not, check what's at that address.",
+            "Something other than the PC you paired with answered at that address, so it wasn't trusted. If you reinstalled its game-streaming host, pair it again. If not, check what's at that address.",
         ),
         Err(Error::Blocked(why)) => PcState::new("error", &format!("This PC's address isn't allowed: {}", Error::Blocked(why))),
-        Err(_) => PcState::new("error", "This PC answered with something that isn't from Sunshine."),
+        Err(_) => PcState::new("error", "This PC answered with something that isn't from a game-streaming host."),
     }
 }
 

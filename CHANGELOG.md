@@ -31,7 +31,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ### What's new
 
-- **Written again in Rust, for module API 7.** One small program per server, started when someone needs it and stopped when they don't. It links the stream library instead of running it as a second program, and sends the stream to the browser itself. Everything 0.5 did is still there: see docs/RUST-PORT.md.
+- **Written again in Rust, for module API 7.** One small program per server, started when someone needs it and stopped when they don't. It links the stream library instead of running it as a second program, and sends the stream to the browser itself. Everything 0.5 did is still there.
 - **The player and the Add a PC page are module views** (`play`, `add`), drawn inside every app that can show them. The list of PCs and each PC's page are screens every app draws.
 
 ## 0.5.0
@@ -64,7 +64,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 ## 0.4.0
 
 - **Module API 5 (0.4.0):** WittyCouch owns the whole Game PCs feature, and the server has none of it. Its routes are its own, at `/api/v2/modules/wittycouch/…` (`/status`, `/find`, `/hosts`, `/hosts/{id}` and its `pair`, `apps`, `wake`, `quit`, `/sessions/{sid}`), checked again in its service. Each person's PCs are in its own database, starting empty: nothing is brought over from a server's. Who may use it and where it may connect are its own settings (`access`, `private`, `internet`, `customPorts`, `maxStreams`, `udpPort`, `publicIp`, `stun`). The server says where WittyCouch Host is, and an account that goes takes its PCs, key and pictures with it.
-- Game PCs, one PC's page, the player and Settings, Game PCs are its web part's, and every app draws its SDUI pages (`wittycouch`, `wittycouch-host`): a person's PCs, those found on the network to add with a press, waking, pairing with the PIN shown, ending what's running, removing, and each PC's games. On a TV a game is played in Moonlight.
+- Game PCs, one PC's page, the player and Settings, Game PCs are its web part's, and every app draws its SDUI pages (`wittycouch`, `wittycouch-host`): a person's PCs, those found on the network to add with a press, waking, pairing with the PIN shown, ending what's running, removing, and each PC's games. On a TV a game is played in a streaming app.
 - The server no longer calls it by facade: `rpc` and `facade.json` are gone. `relay` can run the host program with a launcher's arguments before its own (`Options.Args`, `StartHostWith`, `CheckProgramWith`).
 - Built on WittyModule 0.5.4 and module API 5, with its web builder (its workflows use WittyModule 0.5.4); the module's own copy of `build-bundle.mjs` is gone.
 
