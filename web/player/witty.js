@@ -72,7 +72,9 @@ export function applyTokens(tokens, style = globalThis.document?.documentElement
 /**
  * Sets a look: its tokens, `--control-radius`, the corner of its buttons (`--radius` when the look says no other), and
  * `--heading-end`, the room the app's own buttons take at the end of the first row of a view that draws the page's
- * heading itself (`0px` when they take none).
+ * heading itself (`0px` when they take none). `data-mode` on `:root` says `light` or `dark`, and the browser's own
+ * fields, lists and scroll bars follow it: on `body`, as a `:root` of another scheme than the app's page around it
+ * would get an opaque background.
  * @param {Partial<Theme> | undefined} theme
  */
 function applyLook(theme) {
@@ -80,6 +82,9 @@ function applyLook(theme) {
   const style = globalThis.document?.documentElement?.style
   style?.setProperty('--heading-end', `${theme?.headingEnd ?? 0}px`)
   style?.setProperty('--control-radius', `${theme?.controlRadius ?? theme?.tokens?.radius ?? 8}px`)
+  if (theme?.mode !== 'light' && theme?.mode !== 'dark') return
+  globalThis.document?.documentElement?.setAttribute?.('data-mode', theme.mode)
+  globalThis.document?.body?.style?.setProperty('color-scheme', theme.mode)
 }
 
 /**

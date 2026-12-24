@@ -2,8 +2,6 @@
 /* Copyright (C) 2026 WittyWilla and contributors */
 /* "Add a PC", in the look's own tokens (VIEWS.md, "The look"). Text in rem so it grows with the person's
    text size, targets 44 px or more, and only logical sides, so it reads right to left too. */
-:root { color-scheme: dark; }
-html[data-mode='light'] { color-scheme: light; }
 html, body { margin: 0; background: transparent; }
 body { font-family: var(--font, system-ui, sans-serif); font-size: .9375rem; line-height: 1.45; color: var(--text, CanvasText); overflow-wrap: anywhere; }
 .ca-root { padding-block: .25rem .75rem; padding-inline: .125rem; }
