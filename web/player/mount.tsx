@@ -16,12 +16,13 @@ import { connect } from './witty.js'
 export async function mountPlayer(hostFor: (b: Bridge) => PlayerHost | null | Promise<PlayerHost | null>, missing: string) {
   const root = createRoot(document.getElementById('root') as HTMLElement)
   try {
-    const witty = (await connect()) as Bridge & { on: (e: string, f: (t: unknown) => void) => void }
+    const witty = (await connect()) as Bridge & { on: (e: string, f: (t: unknown) => unknown) => void; controls: (actions: string[]) => void }
     applyPage(witty.hello)
     applyTheme(witty.hello.theme)
     witty.on('theme.changed', applyTheme)
-    const asked: Asked = { current: null }
+    const asked: Asked = { current: null, controls: (actions) => witty.controls(actions) }
     witty.on('control', (m) => asked.current?.(String((m as { action?: unknown } | null)?.action)) ?? false)
+    witty.on('back', () => asked.back?.() ?? false)
     const host = await hostFor(witty)
     if (!host) throw new Error(missing)
     root.render(<Player host={host} asked={asked} />)

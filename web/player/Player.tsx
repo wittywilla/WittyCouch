@@ -7,7 +7,7 @@ import { Reconnector, START_LIMIT, type Link, type Verdict } from './session.ts'
 import { describe, readStats, type Counters, type Sample } from './stats.ts'
 import { advance, ladder, start as startQuality, type Level, type Quality } from './quality.ts'
 import type { PlayerHost, StartPhase, StreamRequest } from './host.ts'
-import { control, type Asked } from './control.ts'
+import { control, isBack, takes, type Asked } from './control.ts'
 import './player.css'
 
 // TV mode (the server marks it on <html>) shows no computer keys: TV-MODE.md.
@@ -297,6 +297,21 @@ export default function Player({ host, asked }: { host: PlayerHost; asked?: Aske
     asked.current = (action) => control(action, phase, { begin: () => void begin(), stop })
     return () => { asked.current = null }
   })
+
+  useEffect(() => { asked?.controls?.(takes(phase)) }, [asked, phase])
+
+  // With the game menu open, Back and Escape close it; otherwise they are the app's.
+  useEffect(() => {
+    if (!menu || phase !== 'playing') return
+    const close = () => { setMenu(false); return true }
+    const key = (e: KeyboardEvent) => { if (isBack(e.key)) { e.preventDefault(); close() } }
+    window.addEventListener('keydown', key)
+    if (asked) asked.back = close
+    return () => {
+      window.removeEventListener('keydown', key)
+      if (asked) asked.back = null
+    }
+  }, [asked, menu, phase])
 
   // Keyboard and mouse, once the picture has been clicked. Everything goes to the PC until
   // the way out below: browsers won't let a page hold on to Esc without the keyboard lock.
