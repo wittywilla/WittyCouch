@@ -20,7 +20,7 @@
  * pixels and `font` as a font-family.
  * @typedef {{ surface: string, surfaceRaised: string, text: string, textMuted: string, accent: string, onAccent: string, border: string, field: string, danger: string, focus: string, radius: number, font: string }} ThemeTokens
  */
-/** @typedef {{ mode: 'light' | 'dark', tokens: ThemeTokens }} Theme */
+/** @typedef {{ mode: 'light' | 'dark', tokens: ThemeTokens, headingEnd?: number }} Theme */
 /** @typedef {{ id: string, name: string, profile?: string, admin: boolean }} Person */
 /** What a view or page is opened with: at most 4 KB written out. @typedef {Record<string, string | number | boolean>} ViewParams */
 /** @typedef {'play' | 'pause' | 'seek' | 'skip' | 'stop' | 'next' | 'previous' | 'volume'} ControlAction */
@@ -70,6 +70,19 @@ export function applyTokens(tokens, style = globalThis.document?.documentElement
 }
 
 /**
+ * Sets a look: its tokens, `--control-radius`, the corner of its buttons (`--radius` when the look says no other), and
+ * `--heading-end`, the room the app's own buttons take at the end of the first row of a view that draws the page's
+ * heading itself (`0px` when they take none).
+ * @param {Partial<Theme> | undefined} theme
+ */
+function applyLook(theme) {
+  applyTokens(theme?.tokens)
+  const style = globalThis.document?.documentElement?.style
+  style?.setProperty('--heading-end', `${theme?.headingEnd ?? 0}px`)
+  style?.setProperty('--control-radius', `${theme?.controlRadius ?? theme?.tokens?.radius ?? 8}px`)
+}
+
+/**
  * The address of one tile of a map, from a setting of format `address-template` such as
  * `https://{s:a,b,c}.tiles.example.org/{z}/{x}/{y}.png`: `{s:…}` is one of its names, spread over the tiles.
  * @param {string} template
@@ -91,13 +104,33 @@ function badParams(params) {
   return utf8(params) > MAX_PARAMS ? 'params is more than 4 KB' : null
 }
 
+/** The keys a view hands back to the app when it doesn't use them. */
+const HANDED_BACK = new Set(['Escape', 'GoBack', 'BrowserBack', 'MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaTrackNext', 'MediaTrackPrevious', 'MediaRewind', 'MediaFastForward'])
+
+/** Where an arrow key goes: how far across and how far down. */
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+
+/** Whether an arrow has something to do where it was pressed: a field that uses it, or room to scroll that way. */
+function arrowHasUse(e) {
+  const [x, y] = ARROWS[e.key]
+  for (let n = e.composedPath()[0]; n; n = n.parentNode ?? n.host) {
+    if (n.nodeType !== 1) continue
+    if (n.isContentEditable || n.matches('input, textarea, select, audio, video, [role="slider"], [role="application"]')) return true
+    const scrolls = n === document.scrollingElement ? /auto|scroll|visible/ : /auto|scroll/
+    const free = (way) => scrolls.test(getComputedStyle(n)[way])
+    const room = (at, seen, whole) => (Math.sign(x + y) < 0 ? at > 1 : at + seen < whole - 1)
+    if (y && free('overflowY') && room(n.scrollTop, n.clientHeight, n.scrollHeight)) return true
+    // Right to left counts from 0 down to minus the room there is.
+    const left = getComputedStyle(n).direction === 'rtl' ? n.scrollLeft + n.scrollWidth - n.clientWidth : n.scrollLeft
+    if (x && free('overflowX') && room(left, n.clientWidth, n.scrollWidth)) return true
+  }
+  return false
+}
+
 /**
  * Connects to the host. It fails after `timeout` milliseconds, which is what happens when the page
  * isn't in a host's frame.
  */
-/** The keys a view hands back to the app when it doesn't use them. */
-const HANDED_BACK = new Set(['Escape', 'GoBack', 'BrowserBack', 'MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaTrackNext', 'MediaTrackPrevious', 'MediaRewind', 'MediaFastForward'])
-
 export async function connect({ timeout = 10000 } = {}) {
   const port = await new Promise((resolve, reject) => {
     const late = setTimeout(() => {
@@ -138,7 +171,7 @@ export async function connect({ timeout = 10000 } = {}) {
     if (m.method) {
       if (Number.isInteger(m.id)) handled(m.method, m.params).then((result) => port.postMessage({ jsonrpc: '2.0', id: m.id, result }))
       else {
-        if (m.method === 'theme.changed') applyTokens(m.params?.tokens)
+        if (m.method === 'theme.changed') applyLook(m.params)
         // A listener hears the params themselves, as witty.params has them.
         if (m.method === 'params') params = m.params?.params ?? {}
         for (const f of listeners.get(m.method) ?? []) f(m.method === 'params' ? params : m.params)
@@ -175,13 +208,16 @@ export async function connect({ timeout = 10000 } = {}) {
     })
 
   const hello = await ask('hello')
-  applyTokens(hello.theme?.tokens)
+  applyLook(hello.theme)
   params = hello.params ?? {}
   // A key the view didn't use goes back to the app: Escape and Back are the app's Back, and the
   // media keys its player's. The view keeps a key by calling preventDefault on its keydown; this
   // looks after every handler of the page has had it.
   addEventListener('keydown', (e) => {
-    if (!HANDED_BACK.has(e.key) || e.repeat) return
+    // On a television an arrow with nothing left to do in the view takes the focus back into the app.
+    const arrow = hello.device === 'tv' && Object.hasOwn(ARROWS, e.key) && !(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+    if ((!HANDED_BACK.has(e.key) && !arrow) || e.repeat) return
+    if (arrow && arrowHasUse(e)) return
     setTimeout(() => e.defaultPrevented || ask('key', { key: e.key }).catch(() => {}), 0)
   })
   return {
