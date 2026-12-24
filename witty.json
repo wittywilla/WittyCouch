@@ -11,6 +11,7 @@
   "server": ">=0.10.0-alpha",
   "summary": "Play the games of a game-streaming PC, in your browser.",
   "description": "docs/description.md",
+  "icon": "icon.svg",
   "categories": [
     "games"
   ],
