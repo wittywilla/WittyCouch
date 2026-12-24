@@ -48,6 +48,6 @@ async fn main() -> std::process::ExitCode {
         .busy(routes::busy)
         .event(witty::events::USER_DELETED, routes::user_deleted)
         .uninstall(routes::uninstall);
-    let m = sources::ALL.into_iter().fold(m, |m, name| m.source(name, src(name)));
+    let m = sources::ALL.into_iter().fold(m, |m, name| m.source(name.strip_prefix("wittycouch.").unwrap_or(name), src(name)));
     commands::NAMES.into_iter().fold(m, |m, name| m.command(name, cmd(name))).run().await
 }
