@@ -144,7 +144,7 @@ export function setupSteps(rigName: string, address: string, port: number): stri
     "Install Moonlight on this device if it isn't there yet.",
     'Open Moonlight. ' + rigName + " should appear by itself on your home network. If it doesn't, add a PC by address and type " + where + '.',
     'Choose ' + rigName + '. Moonlight shows a four-digit PIN.',
-    'Ask whoever runs this server to type that PIN in Settings, Game PCs, or type it yourself in Sunshine on that PC.',
+    'Ask whoever runs this server to type that PIN in Settings, Game streaming, or type it yourself in Sunshine on that PC.',
   ]
 }
 

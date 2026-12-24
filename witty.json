@@ -60,7 +60,7 @@
       {
         "id": "wittycouch",
         "menu": "account",
-        "label": "Game PCs",
+        "label": "Game streaming",
         "icon": "devices",
         "run": {
           "page": "wittycouch"
@@ -69,7 +69,7 @@
       {
         "id": "wittycouch-settings",
         "menu": "admin",
-        "label": "Game PC settings",
+        "label": "Game streaming settings",
         "icon": "settings",
         "admin": true,
         "run": {

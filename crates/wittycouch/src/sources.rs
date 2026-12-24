@@ -285,9 +285,14 @@ impl App {
         }
         match source {
             HOSTS => {
-                self.pcs_known(who, set)
-                    .await
-                    .iter()
+                let pcs = self.pcs_known(who, set).await;
+                if pcs.is_empty() {
+                    let mut add = view("add", "No PCs yet", "Add the PC you want to play from.", "devices");
+                    add.insert("trailing".into(), json!("Add a PC"));
+                    add.insert("route".into(), json!("/page/wittycouch-add"));
+                    return vec![add];
+                }
+                pcs.iter()
                     .map(|v| {
                         let mut r = view(&format!("host-{}", v.id), &v.name, &subtitle_of(v), "devices");
                         r.insert("trailing".into(), json!(state_word(v)));
