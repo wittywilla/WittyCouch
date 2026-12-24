@@ -7,17 +7,26 @@
 
 use crate::{
     app::App,
-    hosts::HostView,
+    hosts::{FoundView, HostView},
     settings::{Settings, Who},
     store::PcHost,
 };
+use futures_util::future::join_all;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
+    sync::Arc,
     time::{Duration, Instant},
 };
 use witty::module::{SourceAnswer, SourceRequest};
 use wittycouch_gamestream::DEFAULT_PORT;
+
+/// How long a page waits for an answer before it is shown with what is already known.
+const PAGE_WAIT: Duration = Duration::from_millis(400);
+/// How long what a search of the network found is good for.
+const LOOK_LIFE: Duration = Duration::from_secs(60);
+/// How soon a page asks again while something is still being asked.
+const SOON: i64 = 2;
 
 /// The person's PCs, each opening its page.
 pub const HOSTS: &str = "wittycouch.hosts";
@@ -234,6 +243,9 @@ fn escape(s: &str) -> String {
 
 /// What a PC's state is called in a row's end.
 pub fn state_word(v: &HostView) -> &'static str {
+    if v.state == "checking" {
+        return "Checking";
+    }
     if !v.paired || v.state == "not-paired" {
         return "Needs pairing";
     }
@@ -263,7 +275,7 @@ fn param(req: &SourceRequest, k: &str) -> String {
 
 impl App {
     /// The rows of a source, for this person.
-    pub async fn rows(&self, who: &Who, set: &Settings, source: &str, req: &SourceRequest) -> Vec<Row> {
+    pub async fn rows(self: &Arc<Self>, who: &Who, set: &Settings, source: &str, req: &SourceRequest) -> Vec<Row> {
         // An administrator sets who may use it, so has these whatever the answer.
         if source == SETTINGS {
             return if who.admin { settings_rows(set) } else { Vec::new() };
@@ -273,8 +285,7 @@ impl App {
         }
         match source {
             HOSTS => {
-                let hosts = self.store.hosts_of(&who.id);
-                self.views_of(who, set, &hosts)
+                self.pcs_known(who, set)
                     .await
                     .iter()
                     .map(|v| {
@@ -286,15 +297,15 @@ impl App {
                     .collect()
             }
             FOUND => {
-                if !self.try_attempt(who) {
+                let Some((list, looking)) = self.look(who, set).await else {
                     return vec![view("later", "That's a lot of connection attempts", "Try again in a few minutes.", "warning")];
+                };
+                if list.is_empty() && looking {
+                    return vec![view("looking", "Looking on this network", "PCs that answer appear here.", "search")];
                 }
-                // Already looking, or nothing to look on: nothing.
-                let Ok(list) = self.find(who, set).await else { return Vec::new() };
                 list.iter()
                     .map(|f| {
-                        let addr =
-                            if f.port != 0 && f.port != DEFAULT_PORT { format!("{}:{}", f.address, f.port) } else { f.address.clone() };
+                        let addr = address_of(f);
                         let mut r = view(&format!("found-{addr}"), &f.name, &f.address, "devices");
                         if f.added {
                             r.insert("trailing".into(), json!("Added"));
@@ -318,6 +329,80 @@ impl App {
             INSTALL => install_rows(&param(req, "os")),
             _ => Vec::new(),
         }
+    }
+
+    /// How soon to ask for a source again, while the network or a PC hasn't answered yet.
+    pub fn asking_again(&self, who: &Who, source: &str) -> Option<i64> {
+        let st = self.st();
+        let waiting = match source {
+            FOUND => st.finding.contains(&who.id),
+            HOSTS => self.store.hosts_of(&who.id).iter().any(|h| st.asking.contains(&h.id)),
+            _ => false,
+        };
+        waiting.then_some(SOON)
+    }
+
+    /// A person's PCs as far as they are known: each is asked how it is, and one that takes longer than a page
+    /// should wait says so and is shown when it has answered.
+    async fn pcs_known(self: &Arc<Self>, who: &Who, set: &Settings) -> Vec<HostView> {
+        let hosts = self.store.hosts_of(&who.id);
+        let asked: Vec<_> = hosts
+            .iter()
+            .filter(|h| self.st().asking.insert(h.id))
+            .map(|h| {
+                let (app, who, set, h) = (self.clone(), who.clone(), set.clone(), h.clone());
+                tokio::spawn(async move {
+                    app.status(&who, &set, &h).await;
+                    app.st().asking.remove(&h.id);
+                })
+            })
+            .collect();
+        // One that goes on past this is not stopped: it keeps what it learns for the next look.
+        drop(tokio::time::timeout(PAGE_WAIT, join_all(asked)).await);
+        let st = self.st();
+        hosts
+            .into_iter()
+            .map(|h| {
+                let known = st.statuses.get(&h.id).map(|(_, s)| s.clone());
+                let state = known.as_ref().map_or_else(|| "checking".to_owned(), |s| s.state.clone());
+                HostView {
+                    id: h.id,
+                    name: h.name,
+                    address: h.address,
+                    port: h.port,
+                    paired: !h.cert.is_empty(),
+                    can_wake: !h.mac.is_empty() && state == "asleep",
+                    message: known.as_ref().map_or_else(|| "Asking how it is".to_owned(), |s| s.message.clone()),
+                    current_game: known.and_then(|s| s.current_game),
+                    state,
+                    public: h.public,
+                }
+            })
+            .collect()
+    }
+
+    /// The PCs on this network as far as they are known, and whether it is still looking; `None` when this
+    /// person has asked too often. The search goes on by itself, so no page waits for it.
+    async fn look(self: &Arc<Self>, who: &Who, set: &Settings) -> Option<(Vec<FoundView>, bool)> {
+        let due = {
+            let st = self.st();
+            !st.finding.contains(&who.id) && st.looked.get(&who.id).is_none_or(|(at, _)| at.elapsed() >= LOOK_LIFE)
+        };
+        if due {
+            if !self.try_attempt(who) {
+                return None;
+            }
+            let (app, who, set) = (self.clone(), who.clone(), set.clone());
+            let search = tokio::spawn(async move {
+                if let Ok(list) = app.find(&who, &set).await {
+                    app.st().looked.insert(who.id, (Instant::now(), list));
+                }
+            });
+            drop(tokio::time::timeout(PAGE_WAIT, search).await);
+        }
+        let st = self.st();
+        let list = st.looked.get(&who.id).map_or_else(Vec::new, |(_, l)| l.clone());
+        Some((list, st.finding.contains(&who.id)))
     }
 
     async fn host_rows(&self, who: &Who, set: &Settings, h: &PcHost) -> Vec<Row> {
@@ -414,4 +499,9 @@ impl App {
         games.push(again);
         games
     }
+}
+
+/// A found PC's address as it is added by: with its port only when that isn't the usual one.
+fn address_of(f: &FoundView) -> String {
+    if f.port != 0 && f.port != DEFAULT_PORT { format!("{}:{}", f.address, f.port) } else { f.address.clone() }
 }

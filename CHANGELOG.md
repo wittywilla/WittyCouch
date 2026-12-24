@@ -7,6 +7,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ### What's new
 
+- **The Game PCs page shows at once.** Looking on the network and asking each PC how it is go on by themselves, and the page fills in as they answer.
 - **A stream starts muted.** **Turn sound on** is on the picture and in the game menu; clicking the picture turns it on too.
 - **A settings page of its own.** Administrators open **Settings** on the Game PCs page; each setting is saved as it is changed.
 - **The desktop is behind a switch.** A PC's games list has **Show the desktop too**, off until turned on and remembered for each person. A desktop that is running is listed either way.
