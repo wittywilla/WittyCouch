@@ -288,6 +288,29 @@ pub fn router() -> Router {
         .route("/sessions/{sid}/webrtc", post(webrtc))
 }
 
+/// The shared feature `games.ownpcs`: who is asked for is whoever the calling module acts for, held to this module's
+/// own rules.
+async fn shared_who(cx: &Cx) -> Result<(Arc<App>, Who, Settings), witty::Problem> {
+    let Some(who) = cx.person().map(Who::of) else {
+        return Err(witty::Problem::new(401, "WC4001", "Sign in first", "Nobody is signed in."));
+    };
+    let a = app().map_err(|f| f.problem())?;
+    let set = settings_of(cx).await;
+    Ok((a, who, set))
+}
+
+/// `games.ownpcs` `list`.
+pub async fn shared_games(cx: Cx) -> Result<Value, witty::Problem> {
+    let (a, who, set) = shared_who(&cx).await?;
+    Ok(a.shared_games(&who, &set).await)
+}
+
+/// `games.ownpcs` `art`.
+pub async fn shared_art(cx: Cx, q: Value) -> Result<Value, witty::Problem> {
+    let (a, who, set) = shared_who(&cx).await?;
+    a.shared_art(&who, &set, q.get("id").and_then(Value::as_str).unwrap_or_default()).await.map_err(|f| f.problem())
+}
+
 /// Gives an SDUI source its rows.
 pub async fn source(cx: Cx, name: &'static str, req: SourceRequest) -> Result<SourceAnswer, witty::Problem> {
     let Some(who) = cx.person().map(Who::of) else { return Ok(SourceAnswer::default()) };

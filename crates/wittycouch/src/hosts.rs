@@ -298,6 +298,7 @@ impl App {
         }
         self.store.remove(h.id)?;
         self.remove_art(&h.user, h.id);
+        self.remove_list(&h.user, h.id);
         Ok(())
     }
 
@@ -460,6 +461,7 @@ impl App {
         let _ = self.store.forget_user(user);
         let _ = std::fs::remove_dir_all(self.dir.join("identities").join(crate::app::folder_of(user)));
         self.remove_user_art(user);
+        self.remove_user_lists(user);
         tracing_note("an account's PCs went with it", &Who { id: user.to_owned(), ..Who::default() }, "");
     }
 }
