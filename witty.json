@@ -34,6 +34,10 @@
       ]
     },
     {
+      "capability": "features.provide",
+      "why": "Lets the games page of WittyPlay show and start the games on a person's own PCs, only for that person."
+    },
+    {
       "capability": "data",
       "why": "Keeps each person's PCs, their pairings and keys, and the pictures of their games in its own folder."
     }
