@@ -65,7 +65,7 @@ impl Fail {
             return Problem::new(self.status, n.code, n.title, self.message.clone()).fix(n.fix);
         }
         let title = match self.status {
-            400 => "That can't be done as asked",
+            400 => "That didn't work. Check what you entered and try again.",
             401 => "Sign in first",
             403 => "Not allowed",
             404 => "Not found",
