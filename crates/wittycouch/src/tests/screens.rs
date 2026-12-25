@@ -129,7 +129,8 @@ async fn the_screens_rows_are_the_persons_own_and_say_what_is_asked() {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["trailing"], "Online");
     assert_eq!(rows[0]["kind"], "view");
-    assert!(rig.app.rows(&adult2(), &rig.set, sources::HOSTS, &none_req()).await.is_empty());
+    let theirs = rig.app.rows(&adult2(), &rig.set, sources::HOSTS, &none_req()).await;
+    assert!(theirs.iter().all(|r| r["id"] == "add"), "another account's PCs: {theirs:?}");
     // A running game is said, and ending it asks first.
     f.set_running(7);
     rig.app.forget_status(id);

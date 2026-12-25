@@ -5,9 +5,6 @@
 
 export type Step = 'up' | 'down' | 'left' | 'right' | 'press' | 'back'
 
-/** The names a keyboard's Esc and a remote's Back go by. */
-export const BACK_KEYS = ['Escape', 'GoBack', 'BrowserBack', 'Back', 'XF86Back']
-
 /** A standard pad's buttons that mean something in a panel. */
 const PAD_STEPS: [number, Step][] = [[12, 'up'], [13, 'down'], [14, 'left'], [15, 'right'], [0, 'press'], [1, 'back']]
 

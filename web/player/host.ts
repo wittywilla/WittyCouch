@@ -73,14 +73,10 @@ export function playerHost(b: Bridge, ops: PlayerOps, title: string): PlayerHost
   }
 }
 
-/** Puts the host's look on the page: the mode, and every token it gives as a custom property. */
+/** The look's mode, for `color-scheme`. The bridge sets the tokens themselves. */
 export function applyTheme(theme: unknown) {
-  const t = theme as { mode?: string; tokens?: Record<string, string | number> } | null
-  const root = document.documentElement
-  if (t?.mode === 'light' || t?.mode === 'dark') root.dataset.mode = t.mode
-  for (const [k, v] of Object.entries(t?.tokens ?? {})) {
-    if (/^(--)?[a-z0-9-]{1,40}$/.test(k)) root.style.setProperty(k.startsWith('--') ? k : '--' + k, String(v))
-  }
+  const mode = (theme as { mode?: string } | null)?.mode
+  if (mode === 'light' || mode === 'dark') document.documentElement.dataset.mode = mode
 }
 
 /** The languages written right to left, by their first subtag. */

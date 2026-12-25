@@ -4,6 +4,8 @@
    the look's own tokens (VIEWS.md, "The look"), with these dark values where a host gives none. Sizes of
    text and boxes are in rem, so they grow with the person's text size, and every target is 44 px or more. */
 html, body { margin: 0; background: #000; }
+:root { color-scheme: dark; }
+:root[data-mode='light'] { color-scheme: light; }
 .ml-root { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font, system-ui, sans-serif); font-size: .9375rem; line-height: 1.45; touch-action: none; }
 .ml-video { width: 100%; height: 100%; object-fit: contain; background: #000; outline: none; }
 
@@ -19,7 +21,7 @@ html, body { margin: 0; background: #000; }
 .ml-row { display: flex; gap: .5rem; flex-wrap: wrap; }
 
 /* Buttons: rest, hover, pressed, focus, on, disabled. */
-.ml-btn, .ml-menu-btn { min-height: 44px; min-width: 44px; font: inherit; cursor: pointer; border: 1px solid transparent; border-radius: var(--radius, 9px); transition: filter .12s, background-color .12s; }
+.ml-btn, .ml-menu-btn { min-height: 44px; min-width: 44px; font: inherit; cursor: pointer; border: 1px solid transparent; border-radius: var(--control-radius, var(--radius, 9px)); transition: filter .12s, background-color .12s; }
 .ml-btn { padding: .5rem 1rem; background: var(--field, #33333d); color: var(--text, #fff); border-color: var(--border, transparent); }
 .ml-btn.primary { background: var(--accent, #6d4aff); color: var(--on-accent, #fff); border-color: transparent; font-weight: 600; }
 .ml-btn.danger { background: transparent; color: var(--danger, #ff8a8a); border-color: var(--danger, #ff8a8a); }
@@ -28,6 +30,8 @@ html, body { margin: 0; background: #000; }
 .ml-btn:active, .ml-menu-btn:active { filter: brightness(.85); }
 .ml-btn:disabled { opacity: .5; cursor: default; filter: none; }
 .ml-root :focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }
+/* On the picture a look's focus colour may not show, so the ring there is white with a dark edge. */
+.ml-root .ml-menu-btn:focus-visible, .ml-root .ml-t:focus-visible { outline-color: #fff; box-shadow: 0 0 0 6px #000; }
 
 /* Loading and errors. */
 .ml-panel[role='status']::before { content: ''; justify-self: center; width: 2rem; height: 2rem; border: 3px solid var(--border, #ffffff33); border-top-color: var(--accent, #6d4aff); border-radius: 50%; animation: ml-turn 1s linear infinite; }

@@ -11,6 +11,7 @@
   "server": ">=0.10.0-alpha",
   "summary": "Play the games of a game-streaming PC, in your browser.",
   "description": "docs/description.md",
+  "icon": "icon.svg",
   "categories": [
     "games"
   ],
@@ -60,7 +61,7 @@
       {
         "id": "wittycouch",
         "menu": "account",
-        "label": "Game PCs",
+        "label": "Game streaming",
         "icon": "devices",
         "run": {
           "page": "wittycouch"
@@ -69,7 +70,7 @@
       {
         "id": "wittycouch-settings",
         "menu": "admin",
-        "label": "Game PC settings",
+        "label": "Game streaming settings",
         "icon": "settings",
         "admin": true,
         "run": {

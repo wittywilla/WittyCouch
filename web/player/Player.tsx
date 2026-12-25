@@ -7,8 +7,8 @@ import { Reconnector, START_LIMIT, type Link, type Verdict } from './session.ts'
 import { describe, readStats, type Counters, type Sample } from './stats.ts'
 import { advance, ladder, start as startQuality, type Level, type Quality } from './quality.ts'
 import type { PlayerHost, StartPhase, StreamRequest } from './host.ts'
-import { control, type Asked } from './control.ts'
-import { BACK_KEYS, walk, watchPads } from './nav.ts'
+import { control, isBack, takes, type Asked } from './control.ts'
+import { walk, watchPads } from './nav.ts'
 import './player.css'
 
 // TV mode (the server marks it on <html>) shows no computer keys: TV-MODE.md.
@@ -311,19 +311,27 @@ export default function Player({ host, asked }: { host: PlayerHost; asked?: Aske
     return () => { asked.current = null }
   })
 
+  useEffect(() => { asked?.controls?.(takes(phase)) }, [asked, phase])
+
   // Back, however it is pressed: one level up, and out of the view only where nothing is running.
-  const back = () => { if (!control('back', phase, acts)) host.close() }
+  const back = () => control('back', phase, acts) === true
   // A panel is showing: a remote, the arrow keys and a controller move through it.
   const panel = phase !== 'playing' || menu
   const latest = useRef(back)
   latest.current = back
+  // The app's Back (its bar, the browser's, a phone's, a remote's) asks the player first.
+  useEffect(() => {
+    if (!asked) return
+    asked.back = () => latest.current()
+    return () => { asked.back = null }
+  }, [asked])
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       // While the game has the keyboard, every key is the game's.
       if (e.defaultPrevented || (captured && !menu && phase === 'playing')) return
-      if (BACK_KEYS.includes(e.key) || (onTv() && e.key === 'Backspace')) {
+      if (isBack(e.key) || (onTv() && e.key === 'Backspace')) {
         e.preventDefault()
-        if (!e.repeat) latest.current()
+        if (!e.repeat && !latest.current()) host.close()
       } else if (panel && e.key.startsWith('Arrow')) {
         const step = e.key.slice(5).toLowerCase() as 'up' | 'down' | 'left' | 'right'
         // A choice and a slider use left and right themselves.
@@ -333,11 +341,11 @@ export default function Player({ host, asked }: { host: PlayerHost; asked?: Aske
     }
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
-  }, [captured, menu, panel, phase])
+  }, [captured, menu, panel, phase, host])
   useEffect(() => {
     if (!panel) return
-    return watchPads((s) => { if (s === 'back') latest.current(); else walk(s) })
-  }, [panel])
+    return watchPads((s) => { if (s !== 'back') walk(s); else if (!latest.current()) host.close() })
+  }, [panel, host])
 
   // Keyboard and mouse, once the picture has been clicked. Everything goes to the PC until
   // the way out below: browsers won't let a page hold on to Esc without the keyboard lock.

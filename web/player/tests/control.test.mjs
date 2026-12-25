@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { control } from '../control.ts'
+import { control, isBack, takes } from '../control.ts'
 
 const acts = (ok = true) => {
   const done = []
@@ -33,4 +33,9 @@ test('Back never leaves a running game: it opens or closes the menu', () => {
     assert.equal(control('back', phase, a), handled, phase)
     assert.deepEqual(a.done, done, phase)
   }
+})
+
+test('the player says which controls it takes, and knows the keys that close', () => {
+  assert.deepEqual(['choose', 'starting', 'playing', 'ended'].map(takes), [['play'], ['stop'], ['stop'], ['play']])
+  assert.ok(['Escape', 'GoBack', 'BrowserBack'].every(isBack) && !isBack('Enter'))
 })
