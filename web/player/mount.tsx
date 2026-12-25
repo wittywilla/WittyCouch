@@ -22,6 +22,8 @@ export async function mountPlayer(hostFor: (b: Bridge) => PlayerHost | null | Pr
     witty.on('theme.changed', applyTheme)
     const asked: Asked = { current: null }
     witty.on('control', (m) => asked.current?.(String((m as { action?: unknown } | null)?.action)) ?? false)
+    // The app's Back (its bar, the browser's, a phone's, a remote's) asks the player first.
+    witty.on('back', () => asked.current?.('back') ?? false)
     const host = await hostFor(witty)
     if (!host) throw new Error(missing)
     root.render(<Player host={host} asked={asked} />)

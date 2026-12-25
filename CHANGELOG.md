@@ -7,6 +7,8 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ### What's new
 
+- **Back no longer drops you out of a game.** The app's Back, a remote's Back and Esc open the game menu, and close it again. While a game is starting, they cancel the start.
+- **The game menu works with a controller and a remote.** The d-pad or stick moves, A chooses, B goes back. Opening the menu frees the mouse, and nothing pressed in the menu reaches the game.
 - **A stream starts muted.** **Turn sound on** is on the picture and in the game menu; clicking the picture turns it on too.
 - **A settings page of its own.** Administrators open **Settings** on the Game PCs page; each setting is saved as it is changed.
 - **The desktop is behind a switch.** A PC's games list has **Show the desktop too**, off until turned on and remembered for each person. A desktop that is running is listed either way.

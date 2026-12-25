@@ -13,6 +13,10 @@ export type Acts = {
   begin(): void
   /** Ends the stream or the start on its way, and closes the view: whether it did. */
   stop(): Promise<boolean>
+  /** Opens the game menu, or closes it. */
+  menu(): void
+  /** Gives up the start on its way and closes the view. */
+  cancel(): void
 }
 
 export function control(action: string, phase: Phase, acts: Acts): boolean | Promise<boolean> {
@@ -21,5 +25,15 @@ export function control(action: string, phase: Phase, acts: Acts): boolean | Pro
     return true
   }
   if (action === 'stop' && (phase === 'starting' || phase === 'playing')) return acts.stop()
+  // Back goes one level up: a game is never left by it, only its menu opened or closed. With nothing
+  // running it isn't the player's, and the app closes the view.
+  if (action === 'back' && phase === 'playing') {
+    acts.menu()
+    return true
+  }
+  if (action === 'back' && phase === 'starting') {
+    acts.cancel()
+    return true
+  }
   return false
 }
