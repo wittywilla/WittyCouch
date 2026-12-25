@@ -66,6 +66,9 @@ export class Pads {
   private timer = 0
   private menuSince = 0
   private paused = false
+  // Buttons still held from the menu (the press that closed it) don't reach the game until let go.
+  private fresh = false
+  private held: number[] = []
   connected = 0
   private send: Send
   private onMenu: () => void
@@ -81,7 +84,7 @@ export class Pads {
   setPaused(on: boolean) {
     if (on === this.paused) return
     this.paused = on
-    if (!on) return
+    if (!on) { this.fresh = true; return }
     this.last.clear()
     const mask = (1 << this.connected) - 1
     for (let i = 0; i < this.connected; i++) this.send(padMessage(i, mask, { buttons: 0, lt: 0, rt: 0, lx: 0, ly: 0, rx: 0, ry: 0 }), true)
@@ -104,12 +107,17 @@ export class Pads {
         if (!this.menuSince) this.menuSince = now
         else if (now - this.menuSince > 800) { this.menuSince = 0; this.onMenu() }
       } else if (i === 0) this.menuSince = 0
+      if (!this.paused) {
+        this.held[i] = this.fresh ? s.buttons : (this.held[i] ?? 0) & s.buttons
+        s.buttons &= ~this.held[i]
+      }
       if (!this.paused && (!same(this.last.get(i), s) || keepAlive)) {
         this.send(padMessage(i, mask, s), false)
         this.last.set(i, s)
         this.lastSent = now
       }
     })
+    if (!this.paused) this.fresh = false
   }
   rumble(index: number, low: number, high: number) {
     const pad = navigator.getGamepads?.()[index] as (Gamepad & { vibrationActuator?: { playEffect?(t: string, o: object): Promise<unknown> } }) | null

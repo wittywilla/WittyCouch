@@ -19,13 +19,17 @@ export type Acts = {
   begin(): void
   /** Ends the stream or the start on its way, and closes the view: whether it did. */
   stop(): Promise<boolean>
+  /** Opens the game menu, or closes it. */
+  menu(): void
+  /** Gives up the start on its way and closes the view. */
+  cancel(): void
 }
 
 /** The controls that mean something in a phase. */
 export const takes = (phase: Phase): ('play' | 'stop')[] => (phase === 'choose' || phase === 'ended' ? ['play'] : ['stop'])
 
 /** The keys that close what is open: Escape, and a remote's Back. */
-export const isBack = (key: string) => key === 'Escape' || key === 'GoBack' || key === 'BrowserBack'
+export const isBack = (key: string) => ['Escape', 'GoBack', 'BrowserBack', 'Back', 'XF86Back'].includes(key)
 
 export function control(action: string, phase: Phase, acts: Acts): boolean | Promise<boolean> {
   if (action === 'play' && (phase === 'choose' || phase === 'ended')) {
@@ -33,5 +37,15 @@ export function control(action: string, phase: Phase, acts: Acts): boolean | Pro
     return true
   }
   if (action === 'stop' && (phase === 'starting' || phase === 'playing')) return acts.stop()
+  // Back goes one level up: a game is never left by it, only its menu opened or closed. With nothing
+  // running it isn't the player's, and the app closes the view.
+  if (action === 'back' && phase === 'playing') {
+    acts.menu()
+    return true
+  }
+  if (action === 'back' && phase === 'starting') {
+    acts.cancel()
+    return true
+  }
   return false
 }

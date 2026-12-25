@@ -8,6 +8,7 @@ import { describe, readStats, type Counters, type Sample } from './stats.ts'
 import { advance, ladder, start as startQuality, type Level, type Quality } from './quality.ts'
 import type { PlayerHost, StartPhase, StreamRequest } from './host.ts'
 import { control, isBack, takes, type Asked } from './control.ts'
+import { walk, watchPads } from './nav.ts'
 import './player.css'
 
 // TV mode (the server marks it on <html>) shows no computer keys: TV-MODE.md.
@@ -264,8 +265,18 @@ export default function Player({ host, asked }: { host: PlayerHost; asked?: Aske
     gone.current = false
     return () => { gone.current = true; hangUp() }
   }, [hangUp])
-  // The menu is for the player: a controller's presses don't reach the game behind it.
-  useEffect(() => { padsRef.current?.setPaused(menu) }, [menu])
+  // The menu is for the player: a controller's presses don't reach the game behind it, a held
+  // on-screen button is let go, and the mouse comes back to point at the menu.
+  useEffect(() => {
+    padsRef.current?.setPaused(menu)
+    if (!menu) return
+    if (touchState.current.buttons || touchState.current.lx || touchState.current.ly) {
+      touchState.current = { buttons: 0, lx: 0, ly: 0 }
+      send(padMessage(0, 1, { buttons: 0, lt: 0, rt: 0, lx: 0, ly: 0, rx: 0, ry: 0 }), true)
+    }
+    if (document.pointerLockElement) document.exitPointerLock()
+    setCaptured(false)
+  }, [menu, send])
 
   const leave = async (quit: boolean) => {
     const sid = sidRef.current
@@ -291,27 +302,50 @@ export default function Player({ host, asked }: { host: PlayerHost; asked?: Aske
     window.setTimeout(() => host.close(), 0) // after the answer has gone
     return true
   }
+  const cancel = () => { gone.current = true; void host.cancelStart().catch(() => {}).finally(() => leave(false)) }
+  const acts = { begin: () => void begin(), stop, menu: () => setMenu((m) => !m), cancel }
   // What the app's own controls do, for as long as the player is on the page.
   useEffect(() => {
     if (!asked) return
-    asked.current = (action) => control(action, phase, { begin: () => void begin(), stop })
+    asked.current = (action) => control(action, phase, acts)
     return () => { asked.current = null }
   })
 
   useEffect(() => { asked?.controls?.(takes(phase)) }, [asked, phase])
 
-  // With the game menu open, Back and Escape close it; otherwise they are the app's.
+  // Back, however it is pressed: one level up, and out of the view only where nothing is running.
+  const back = () => control('back', phase, acts) === true
+  // A panel is showing: a remote, the arrow keys and a controller move through it.
+  const panel = phase !== 'playing' || menu
+  const latest = useRef(back)
+  latest.current = back
+  // The app's Back (its bar, the browser's, a phone's, a remote's) asks the player first.
   useEffect(() => {
-    if (!menu || phase !== 'playing') return
-    const close = () => { setMenu(false); return true }
-    const key = (e: KeyboardEvent) => { if (isBack(e.key)) { e.preventDefault(); close() } }
-    window.addEventListener('keydown', key)
-    if (asked) asked.back = close
-    return () => {
-      window.removeEventListener('keydown', key)
-      if (asked) asked.back = null
+    if (!asked) return
+    asked.back = () => latest.current()
+    return () => { asked.back = null }
+  }, [asked])
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      // While the game has the keyboard, every key is the game's.
+      if (e.defaultPrevented || (captured && !menu && phase === 'playing')) return
+      if (isBack(e.key) || (onTv() && e.key === 'Backspace')) {
+        e.preventDefault()
+        if (!e.repeat && !latest.current()) host.close()
+      } else if (panel && e.key.startsWith('Arrow')) {
+        const step = e.key.slice(5).toLowerCase() as 'up' | 'down' | 'left' | 'right'
+        // A choice and a slider use left and right themselves.
+        if ((step === 'left' || step === 'right') && !(e.target instanceof HTMLButtonElement)) return
+        if (walk(step)) e.preventDefault()
+      }
     }
-  }, [asked, menu, phase])
+    window.addEventListener('keydown', keys)
+    return () => window.removeEventListener('keydown', keys)
+  }, [captured, menu, panel, phase, host])
+  useEffect(() => {
+    if (!panel) return
+    return watchPads((s) => { if (s !== 'back') walk(s); else if (!latest.current()) host.close() })
+  }, [panel, host])
 
   // Keyboard and mouse, once the picture has been clicked. Everything goes to the PC until
   // the way out below: browsers won't let a page hold on to Esc without the keyboard lock.
@@ -471,7 +505,7 @@ export default function Player({ host, asked }: { host: PlayerHost; asked?: Aske
         <div className="ml-panel" role="status">
           <p>{waiting === 'waking' ? 'Waking the PC…' : 'Starting…'}</p>
           <p className="ml-note">{waiting === 'waking' ? 'It was asleep. This usually takes under a minute.' : 'The game is starting on the PC. This can take a little while.'}</p>
-          <div className="ml-row"><button className="ml-btn" autoFocus onClick={() => { gone.current = true; void host.cancelStart().catch(() => {}).finally(() => leave(false)) }}>Cancel</button></div>
+          <div className="ml-row"><button className="ml-btn" autoFocus onClick={cancel}>Cancel</button></div>
         </div>
       )}
       {phase === 'ended' && (
@@ -522,7 +556,7 @@ export default function Player({ host, asked }: { host: PlayerHost; asked?: Aske
       {menu && phase === 'playing' && (
         <div className="ml-panel" role="dialog" aria-label="Game menu">
           <h1>{host.title}</h1>
-          <p className="ml-note">{onTv() ? 'Hold Start, Back and both shoulders to open this.' : <>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, or hold Start, Back and both shoulders, to open this.</>}</p>
+          <p className="ml-note">{onTv() ? 'Back, or holding Start, Back and both shoulders, opens this.' : <>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, or hold Start, Back and both shoulders, to open this.</>}</p>
           <button className="ml-btn primary" autoFocus onClick={() => setMenu(false)}>Back to the game</button>
           <button className="ml-btn" onClick={() => setMuted(!muted)}>{muted ? 'Turn sound on' : 'Turn sound off'}</button>
           <button className="ml-btn" aria-pressed={showStats} onClick={() => setShowStats(!showStats)}>{showStats ? 'Hide' : 'Show'} the connection stats</button>

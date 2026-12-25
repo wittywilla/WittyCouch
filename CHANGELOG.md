@@ -7,8 +7,9 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ### What's new
 
+- **Back no longer drops you out of a game.** The app's Back, a remote's Back and Esc open the game menu, and close it again. While a game is starting, they cancel the start.
+- **The game menu works with a controller and a remote.** The d-pad or stick moves, A chooses, B goes back. Opening the menu frees the mouse, and nothing pressed in the menu reaches the game.
 - **The pages follow the look.** Buttons have the look's corner (they were drawn square), and light and dark follow it.
-- **Escape and Back leave the view.** With the game menu open they close the menu first.
 - **The page and its menu entry are called "Game streaming"**, so they aren't mistaken for the server's Game PCs, and an empty list offers **Add a PC**.
 - **The page shows at once.** Looking on the network and asking each PC how it is go on by themselves, and the page fills in as they answer.
 - **A stream starts muted.** **Turn sound on** is on the picture and in the game menu; clicking the picture turns it on too.
