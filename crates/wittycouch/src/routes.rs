@@ -294,7 +294,9 @@ pub async fn source(cx: Cx, name: &'static str, req: SourceRequest) -> Result<So
     let a = app().map_err(|f| f.problem())?;
     let set = settings_of(&cx).await;
     let rows = a.rows(&who, &set, name, &req).await;
-    Ok(sources::page(&req, rows))
+    let mut page = sources::page(&req, rows);
+    page.refresh_sec = a.asking_again(&who, name);
+    Ok(page)
 }
 
 /// `user.deleted`: forgets that person's PCs, certificates and pictures.

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { control } from '../control.ts'
+import { control, isBack, takes } from '../control.ts'
 
 const acts = (ok = true) => {
   const done = []
@@ -25,4 +25,9 @@ test('stop says it was done only when it was', async () => {
 
 test('what a game on a PC cannot do is never claimed', () => {
   for (const action of ['pause', 'seek', 'skip', 'next', 'previous', 'volume', 'nonsense']) assert.equal(control(action, 'playing', acts()), false, action)
+})
+
+test('the player says which controls it takes, and knows the keys that close', () => {
+  assert.deepEqual(['choose', 'starting', 'playing', 'ended'].map(takes), [['play'], ['stop'], ['stop'], ['play']])
+  assert.ok(['Escape', 'GoBack', 'BrowserBack'].every(isBack) && !isBack('Enter'))
 })

@@ -17,6 +17,7 @@
 
 use crate::{
     fail::{Fail, Res},
+    hosts::FoundView,
     relay::{Launcher, Session, Transports},
     settings::{Settings, Who},
     starts::{Starts, Wait},
@@ -172,6 +173,10 @@ pub(crate) struct State {
     pub apps: HashMap<i64, (Instant, Vec<PcApp>)>,
     pub wakes: HashMap<i64, Instant>,
     pub finding: HashSet<String>,
+    /// What each person's last search of the network found.
+    pub looked: HashMap<String, (Instant, Vec<FoundView>)>,
+    /// PCs being asked how they are.
+    pub asking: HashSet<i64>,
     pub starting: HashSet<String>,
     pub sessions: HashMap<String, Arc<Streaming>>,
 }

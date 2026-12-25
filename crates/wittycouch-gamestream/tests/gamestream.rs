@@ -298,7 +298,7 @@ fn messages_match_the_old_ones() {
     assert_eq!(Error::Imposter.to_string(), "Something on your network tried to pose as this PC, so pairing was stopped");
     assert_eq!(
         Error::Status { code: 404, message: "Cannot find requested application".into() }.to_string(),
-        "Sunshine said: Cannot find requested application (404)"
+        "The host said: Cannot find requested application (404)"
     );
     assert_eq!(Error::Blocked("1.2.3.4 is this machine".into()).to_string(), "that address isn't allowed: 1.2.3.4 is this machine");
 }

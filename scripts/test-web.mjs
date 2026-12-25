@@ -85,7 +85,7 @@ test('the pages reach nothing but the bridge', () => {
 
 test('web/player/witty.js is the SDK bridge, with params and close', () => {
   const bridge = read('web/player/witty.js')
-  assert.ok(/params:\s*hello\.params/.test(bridge) && /ask\('close'/.test(bridge))
+  assert.ok(/get params\(\)/.test(bridge) && /ask\('close'/.test(bridge))
 })
 
 test('the commands screens.json declares are the ones the module answers, each named for this module', () => {

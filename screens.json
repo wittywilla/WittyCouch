@@ -3,7 +3,7 @@
   "sdui": 9,
   "module": "wittycouch",
   "theme": {
-    "label": "Game PCs",
+    "label": "Game streaming",
     "tokens": {
       "accent": "#7F46B8"
     }
@@ -82,8 +82,8 @@
     },
     {
       "type": "wittycouch.settings",
-      "label": "Game PCs settings",
-      "description": "Who can use Game PCs, which PCs may be reached and how streams leave this server, each saved as it is changed. Nothing for anyone but an administrator.",
+      "label": "Game streaming settings",
+      "description": "Who can use Game streaming, which PCs may be reached and how streams leave this server, each saved as it is changed. Nothing for anyone but an administrator.",
       "icon": "settings",
       "yields": [
         "view"
@@ -118,48 +118,48 @@
     {
       "op": "wittycouch:host.add",
       "label": "Add this PC",
-      "description": "Game PCs: adds a PC to the person's own list (item: its address, as the network found it). It has to answer as a game-stream server."
+      "description": "Game streaming: adds a PC to the person's own list (item: its address, as the network found it). It has to answer as a game-stream server."
     },
     {
       "op": "wittycouch:host.wake",
       "label": "Wake it up",
-      "description": "Game PCs: sends a wake-up signal to one of the person's PCs (item: its ID)."
+      "description": "Game streaming: sends a wake-up signal to one of the person's PCs (item: its ID)."
     },
     {
       "op": "wittycouch:host.quit",
       "label": "End what's running",
-      "description": "Game PCs: ends the game running on one of the person's PCs (item: its ID)."
+      "description": "Game streaming: ends the game running on one of the person's PCs (item: its ID)."
     },
     {
       "op": "wittycouch:host.pair",
       "label": "Pair this PC",
-      "description": "Game PCs: starts pairing one of the person's PCs (item: its ID). The PC's page shows the PIN to type in."
+      "description": "Game streaming: starts pairing one of the person's PCs (item: its ID). The PC's page shows the PIN to type in."
     },
     {
       "op": "wittycouch:host.pairCancel",
       "label": "Stop pairing",
-      "description": "Game PCs: stops waiting for a PIN (item: the PC's ID)."
+      "description": "Game streaming: stops waiting for a PIN (item: the PC's ID)."
     },
     {
       "op": "wittycouch:host.remove",
       "label": "Remove",
-      "description": "Game PCs: takes a PC off the person's list (item: its ID). The PC keeps this server on its own list until someone removes it there."
+      "description": "Game streaming: takes a PC off the person's list (item: its ID). The PC keeps this server on its own list until someone removes it there."
     },
     {
       "op": "wittycouch:apps.desktop",
       "label": "Show the desktop too",
-      "description": "Game PCs: lists a PC's desktop among its games, or leaves it out, for the person (params.value)."
+      "description": "Game streaming: lists a PC's desktop among its games, or leaves it out, for the person (params.value)."
     },
     {
       "op": "wittycouch:apps.refresh",
       "label": "Read the list again",
-      "description": "Game PCs: asks one of the person's PCs for its games and their pictures again (item: its ID)."
+      "description": "Game streaming: asks one of the person's PCs for its games and their pictures again (item: its ID)."
     }
   ],
   "navigation": [
     {
       "id": "wittycouch",
-      "label": "Game PCs",
+      "label": "Game streaming",
       "icon": "devices",
       "type": "page",
       "page": "wittycouch",
@@ -176,10 +176,10 @@
     {
       "id": "wittycouch",
       "kind": "custom",
-      "title": "Game PCs",
+      "title": "Game streaming",
       "icon": "devices",
       "scope": "wittycouch",
-      "description": "A person's Game PCs on every app: their PCs, opening each one's page, and the PCs on this server's network to add with a press. Where the app can show module views, adding a PC by its address and what to install are on the page too.",
+      "description": "A person's Game streaming on every app: their PCs, opening each one's page, and the PCs on this server's network to add with a press. Where the app can show module views, adding a PC by its address and what to install are on the page too.",
       "sections": [
         {
           "id": "intro",
@@ -245,7 +245,7 @@
               "id": "add-elsewhere",
               "component": "Notice",
               "props": {
-                "text": "To add a PC by its address, open Game PCs in the web or desktop app. PCs on this network are found and listed above.",
+                "text": "To add a PC by its address, open Game streaming in the web or desktop app. PCs on this network are found and listed above.",
                 "tone": "info"
               }
             }
@@ -256,10 +256,10 @@
     {
       "id": "wittycouch-settings",
       "kind": "custom",
-      "title": "Game PCs settings",
+      "title": "Game streaming settings",
       "icon": "settings",
       "scope": "wittycouch",
-      "description": "The administrator's settings for Game PCs, each saved as it is changed.",
+      "description": "The administrator's settings for Game streaming, each saved as it is changed.",
       "sections": [
         {
           "id": "about",
@@ -289,7 +289,7 @@
       "title": "{name}",
       "icon": "devices",
       "scope": "wittycouch",
-      "description": "One of a person's Game PCs: wake it, end what's running, pair it with the PIN to type in, remove it, and its games. Opened with ?item=<its id>&name=<its name>.",
+      "description": "One of a person's Game streaming: wake it, end what's running, pair it with the PIN to type in, remove it, and its games. Opened with ?item=<its id>&name=<its name>.",
       "sections": [
         {
           "id": "pc",
@@ -446,6 +446,54 @@
                 "variant": "primary",
                 "op": "wittycouch:host.quit",
                 "item": "$item"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittycouch-add",
+      "kind": "custom",
+      "title": "Add a PC",
+      "icon": "plus",
+      "scope": "wittycouch",
+      "description": "Adding a PC to the person's own list: those found on this network with a press, and by its address where the app shows module views.",
+      "sections": [
+        {
+          "id": "found",
+          "component": "List",
+          "props": {
+            "empty": "message",
+            "emptyText": "None answered. A PC elsewhere is added by its address, in a browser or desktop app.",
+            "focusable": true,
+            "title": "Find PCs on this network"
+          },
+          "source": {
+            "type": "wittycouch.found"
+          }
+        },
+        {
+          "id": "needs",
+          "component": "Notice",
+          "props": {
+            "text": "The PC needs Sunshine, a free program its owner installs. A PC over the internet is added by its address, in a browser.",
+            "tone": "info"
+          }
+        },
+        {
+          "id": "add",
+          "component": "NativeView",
+          "props": {
+            "view": "wittycouch.add"
+          },
+          "children": [
+            {
+              "id": "add-elsewhere",
+              "component": "Notice",
+              "props": {
+                "text": "To add a PC by its address, open Game streaming in the web or desktop app. PCs on this network are found and listed above.",
+                "tone": "info"
               }
             }
           ]

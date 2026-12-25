@@ -260,6 +260,10 @@ impl App {
             .upsert(&who.id, &name, &c.host, c.port, &info.uuid, c.reach == Reach::Public)
             .map_err(|e| Fail::new(500, e.to_string()))?;
         tracing_note("a PC was added", who, reach_name(c.reach));
+        // What the last search found says so at once.
+        if let Some((_, list)) = self.st().looked.get_mut(&who.id) {
+            list.iter_mut().filter(|f| f.address == c.host).for_each(|f| f.added = true);
+        }
         Ok(self.view_of(who, set, &h).await)
     }
 
