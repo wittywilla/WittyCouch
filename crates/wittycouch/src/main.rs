@@ -30,6 +30,7 @@ mod fail;
 mod hosts;
 mod routes;
 mod settings;
+mod shared;
 mod sources;
 mod store;
 mod streams;
@@ -47,7 +48,9 @@ async fn main() -> std::process::ExitCode {
         .routes(routes::router())
         .busy(routes::busy)
         .event(witty::events::USER_DELETED, routes::user_deleted)
-        .uninstall(routes::uninstall);
+        .uninstall(routes::uninstall)
+        .feature("games.ownpcs", "list", |cx, _| routes::shared_games(cx))
+        .feature("games.ownpcs", "art", routes::shared_art);
     let m = sources::ALL.into_iter().fold(m, |m, name| m.source(name.strip_prefix("wittycouch.").unwrap_or(name), src(name)));
     commands::NAMES.into_iter().fold(m, |m, name| m.command(name, cmd(name))).run().await
 }

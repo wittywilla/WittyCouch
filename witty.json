@@ -56,6 +56,14 @@
   },
   "routes": "api.json",
   "settings": "settings.json",
+  "provides": [
+    {
+      "name": "games.ownpcs",
+      "version": "1.0.0",
+      "contract": "features/games.ownpcs.json",
+      "label": "The games on a person's own PCs"
+    }
+  ],
   "extends": {
     "menus": [
       {

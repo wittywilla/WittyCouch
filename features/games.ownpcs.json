@@ -1,0 +1,140 @@
+{
+  "$schema": "https://schemas.wittymediaserver.com/module/7/feature.json",
+  "name": "games.ownpcs",
+  "title": "Games on a person's own PCs",
+  "version": "1.0.0",
+  "calls": [
+    {
+      "name": "list",
+      "summary": "The games on the PCs of the person asking.",
+      "request": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "response": {
+        "type": "object",
+        "required": [
+          "games",
+          "pcs"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "pc",
+                "state",
+                "running",
+                "page",
+                "params"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "pc": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "running": {
+                  "type": "boolean"
+                },
+                "cover": {
+                  "type": "string",
+                  "description": "Asked of the call art for its picture"
+                },
+                "page": {
+                  "type": "string",
+                  "description": "The page of this module that plays it"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "pcs": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "examples": [
+        {
+          "as": "admin",
+          "request": {},
+          "response": {
+            "games": [],
+            "pcs": 0
+          }
+        },
+        {
+          "as": "kid",
+          "request": {},
+          "response": {
+            "games": [],
+            "pcs": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "art",
+      "summary": "One game's picture, by the id list gave.",
+      "request": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "response": {
+        "type": "object",
+        "required": [
+          "type",
+          "data"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "contentEncoding": "base64"
+          }
+        }
+      },
+      "examples": [
+        {
+          "as": "admin",
+          "request": {
+            "id": "999-1"
+          },
+          "problem": {
+            "status": 404
+          }
+        }
+      ]
+    }
+  ]
+}

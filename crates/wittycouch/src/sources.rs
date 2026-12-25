@@ -349,7 +349,7 @@ impl App {
 
     /// A person's PCs as far as they are known: each is asked how it is, and one that takes longer than a page
     /// should wait says so and is shown when it has answered.
-    async fn pcs_known(self: &Arc<Self>, who: &Who, set: &Settings) -> Vec<HostView> {
+    pub(crate) async fn pcs_known(self: &Arc<Self>, who: &Who, set: &Settings) -> Vec<HostView> {
         let hosts = self.store.hosts_of(&who.id);
         let asked: Vec<_> = hosts
             .iter()

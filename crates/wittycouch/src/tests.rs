@@ -854,3 +854,23 @@ fn each_persons_play_settings_are_read_from_their_own_and_held_to_their_limits()
     // The administrator's settings are read as before.
     assert_eq!(Settings::from_host(&host(&[])).max_streams, 2);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_persons_games_are_shared_with_them_alone_and_stay_when_the_pc_is_quiet() {
+    let rig = Rig::new();
+    let pc = fake_pc().await;
+    rig.paired(&pc, &adult()).await;
+    let shared = rig.app.shared_games(&adult(), &rig.set).await;
+    assert_eq!(shared["pcs"], 1);
+    let games = shared["games"].as_array().unwrap();
+    assert!(!games.is_empty());
+    assert!(games.iter().all(|g| g["title"] != "Desktop" && g["page"] == "wittycouch-play"));
+    // Another person's PCs, and a profile that may not use this, give nothing.
+    assert_eq!(rig.app.shared_games(&admin(), &rig.set).await, serde_json::json!({ "games": [], "pcs": 0 }));
+    assert_eq!(rig.app.shared_games(&kid(), &rig.set).await, serde_json::json!({ "games": [], "pcs": 0 }));
+    // Its picture, by the id the list gave.
+    if let Some(id) = games.iter().find_map(|g| g["cover"].as_str()) {
+        assert!(rig.app.shared_art(&adult(), &rig.set, id).await.unwrap()["type"].as_str().unwrap().starts_with("image/"));
+        assert_eq!(code(rig.app.shared_art(&admin(), &rig.set, id).await), 404);
+    }
+}
