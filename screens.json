@@ -95,7 +95,7 @@
     {
       "type": "wittycouch.install",
       "label": "Where to get a client app",
-      "description": "The client app a device uses to play a PC's games where a page can't: a row that opens the app's own download page, with its licence. The apps are other people's projects and are only linked to.",
+      "description": "The client app a device uses to play a PC's games where a page can't: a row that opens the app's own download page, with its license. The apps are other people's projects and are only linked to.",
       "icon": "download",
       "yields": [
         "view"

@@ -567,7 +567,7 @@ async fn pairing_can_be_cancelled_and_reported() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     let s = rig.app.pair_status(&adult(), &rig.set, &id).unwrap();
-    assert_eq!((s.state.as_str(), s.message.as_str(), s.pin.as_str()), ("failed", "Pairing was cancelled.", ""));
+    assert_eq!((s.state.as_str(), s.message.as_str(), s.pin.as_str()), ("failed", "Pairing was canceled.", ""));
     assert!(!rig.app.busy());
 }
 

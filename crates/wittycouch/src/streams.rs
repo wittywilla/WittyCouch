@@ -39,7 +39,7 @@ pub fn start_error(who: &Who, err: &Error) -> Fail {
 /// Why a PC that was woken for a game didn't get as far as starting it.
 pub fn waited_error(who: &Who, w: Waited) -> Fail {
     match w {
-        Waited::Cancelled => Fail::new(409, "Starting was cancelled.").with_flag("cancelled"),
+        Waited::Cancelled => Fail::new(409, "Starting was canceled.").with_flag("cancelled"),
         Waited::TimedOut => {
             Fail::new(502, "The PC didn't wake up in time. Check that Wake-on-LAN is on for it in its settings, then try again.")
                 .with_flag("wakeTimedOut")
