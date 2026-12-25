@@ -91,7 +91,7 @@ fn the_manifest_matches_what_the_module_needs() {
     let m = file("witty.json");
     assert_eq!((m["id"].as_str(), m["api"].as_str()), (Some("wittycouch"), Some("7")));
     let caps: Vec<&str> = m["permissions"].as_array().unwrap().iter().map(|p| p["capability"].as_str().unwrap()).collect();
-    assert_eq!(caps, ["network", "network.listen.lan", "data"]);
+    assert_eq!(caps, ["network", "network.listen.lan", "features.provide", "data"]);
     assert_eq!(m["processes"]["main"]["run"], "on-demand");
     assert_eq!(m["data"]["uninstall"], "ask");
     assert_eq!(m["views"]["play"]["features"], json!(["fullscreen", "pointer-lock", "gamepad", "autoplay"]));

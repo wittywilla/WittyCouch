@@ -53,7 +53,7 @@ test('witty.json declares the views the build makes, and the pages hold nothing 
 
 test('the player\'s view asks for what a game needs, and the manifest says why for everything', () => {
   for (const p of manifest.permissions) assert.ok(p.why.length > 20 && p.why.length <= 200, p.capability)
-  assert.deepEqual(manifest.permissions.map((p) => p.capability), ['network', 'network.listen.lan', 'data'])
+  assert.deepEqual(manifest.permissions.map((p) => p.capability), ['network', 'network.listen.lan', 'features.provide', 'data'])
   assert.equal(manifest.data.uninstall, 'ask')
   assert.equal(manifest.api, '7')
   assert.equal(manifest.processes.main.run, 'on-demand')
