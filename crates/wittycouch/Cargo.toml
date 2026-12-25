@@ -19,7 +19,7 @@ base64 = "0.22"
 sha2 = "0.11"
 str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
 tokio = { version = "1", features = ["macros", "rt", "sync", "time", "net", "io-util", "fs"] }
-witty = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "f14e345a3d54dfbf5cea843a9f75619f3513b031" }
+witty = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "74e43e2ea7b41a06b059a3dd7ffc35225067928d" }
 wittycouch-gamestream = { path = "../wittycouch-gamestream" }
 wittycouch-host = { git = "https://github.com/wittywilla/WittyCouchHost", rev = "4efa6aecd6b6d3b0e8950dcfd22e793166c3e222" }
 
