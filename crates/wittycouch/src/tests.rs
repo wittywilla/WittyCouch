@@ -856,7 +856,7 @@ fn each_persons_play_settings_are_read_from_their_own_and_held_to_their_limits()
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_persons_games_are_shared_with_them_alone_and_stay_when_the_pc_is_quiet() {
+async fn a_persons_games_are_shared_with_them_alone() {
     let rig = Rig::new();
     let pc = fake_pc().await;
     rig.paired(&pc, &adult()).await;
