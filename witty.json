@@ -78,16 +78,6 @@
         "run": {
           "page": "wittycouch"
         }
-      },
-      {
-        "id": "wittycouch-settings",
-        "menu": "admin",
-        "label": "Game streaming settings",
-        "icon": "settings",
-        "admin": true,
-        "run": {
-          "page": "wittycouch-settings"
-        }
       }
     ]
   },

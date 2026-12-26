@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { couchHost, OPS } from '../src/host.ts'
-import { addressOf } from '../src/found.ts'
 
 const bridge = (params) => {
   const calls = []
@@ -30,16 +29,10 @@ test('the player is given the PC and the game it was opened for', async () => {
     ['couchStartCancel', undefined],
     ['close'],
   ])
-  assert.deepEqual(Object.values(OPS).sort(), ['couchAddHost', 'couchEnd', 'couchFind', 'couchHosts', 'couchPlay', 'couchStartCancel', 'couchStarting', 'couchWebrtc'])
+  assert.deepEqual(Object.values(OPS).sort(), ['couchAddHost', 'couchEnd', 'couchHosts', 'couchPlay', 'couchStartCancel', 'couchStarting', 'couchWebrtc'])
 })
 
 test('a page opened with no PC or game, or with anything else in their place, plays nothing', () => {
   for (const params of [{}, { host: '1' }, { app: '1' }, { host: 'x', app: '1' }, { host: '1/../2', app: '1' }, { host: '1', app: '7?x=1' }, { host: {}, app: 1 }]) assert.equal(couchHost(bridge(params)), null, JSON.stringify(params))
   assert.equal(couchHost(bridge({ host: 1, app: 2 })).title, 'Game', 'numbers pass, with a title of its own')
-})
-
-test('a found PC is added by the address that reaches it', () => {
-  assert.equal(addressOf({ address: '10.0.0.5', port: 47989 }), '10.0.0.5')
-  assert.equal(addressOf({ address: '10.0.0.5', port: 0 }), '10.0.0.5')
-  assert.equal(addressOf({ address: '10.0.0.5', port: 48000 }), '10.0.0.5:48000')
 })

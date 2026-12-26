@@ -81,18 +81,6 @@
       "title": "Games"
     },
     {
-      "type": "wittycouch.settings",
-      "label": "Game streaming settings",
-      "description": "Who can use Game streaming, which PCs may be reached and how streams leave this server, each saved as it is changed. Nothing for anyone but an administrator.",
-      "icon": "settings",
-      "yields": [
-        "view"
-      ],
-      "cardStyle": "tile",
-      "paged": false,
-      "title": "Settings"
-    },
-    {
       "type": "wittycouch.install",
       "label": "Where to get a client app",
       "description": "The client app a device uses to play a PC's games where a page can't: a row that opens the app's own download page, with its license. The apps are other people's projects and are only linked to.",
@@ -179,13 +167,13 @@
       "title": "Game streaming",
       "icon": "devices",
       "scope": "wittycouch",
-      "description": "A person's Game streaming on every app: their PCs, opening each one's page, and the PCs on this server's network to add with a press. Where the app can show module views, adding a PC by its address and what to install are on the page too.",
+      "description": "A person's Game streaming on every app: their PCs, opening each one's page, and the way to add one.",
       "sections": [
         {
           "id": "intro",
           "component": "Text",
           "props": {
-            "text": "Play the games on a PC running a game-streaming host. Each PC pairs once, with a PIN typed on that PC, and your pairings are yours alone."
+            "text": "Play the games of a gaming PC here, wherever you are. Add your PC once, type a PIN on it, and it is yours alone."
           }
         },
         {
@@ -193,92 +181,12 @@
           "component": "List",
           "props": {
             "empty": "message",
-            "emptyText": "No PCs yet. Find one on this network below.",
+            "emptyText": "Game streaming isn't open to this profile. An administrator decides who can use it.",
             "focusable": true,
             "title": "Your PCs"
           },
           "source": {
             "type": "wittycouch.hosts"
-          }
-        },
-        {
-          "id": "found",
-          "component": "List",
-          "props": {
-            "empty": "message",
-            "emptyText": "None answered. A PC elsewhere is added by its address, in a browser or desktop app.",
-            "focusable": true,
-            "title": "Find PCs on this network"
-          },
-          "source": {
-            "type": "wittycouch.found"
-          }
-        },
-        {
-          "id": "needs",
-          "component": "Notice",
-          "props": {
-            "text": "The PC needs Sunshine, a free program its owner installs. A PC over the internet is added by its address, in a browser.",
-            "tone": "info"
-          }
-        },
-        {
-          "id": "settings",
-          "component": "Button",
-          "props": {
-            "label": "Settings",
-            "variant": "secondary",
-            "to": "/page/wittycouch-settings"
-          },
-          "when": {
-            "admin": true
-          }
-        },
-        {
-          "id": "add",
-          "component": "NativeView",
-          "props": {
-            "view": "wittycouch.add"
-          },
-          "children": [
-            {
-              "id": "add-elsewhere",
-              "component": "Notice",
-              "props": {
-                "text": "To add a PC by its address, open Game streaming in the web or desktop app. PCs on this network are found and listed above.",
-                "tone": "info"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "wittycouch-settings",
-      "kind": "custom",
-      "title": "Game streaming settings",
-      "icon": "settings",
-      "scope": "wittycouch",
-      "description": "The administrator's settings for Game streaming, each saved as it is changed.",
-      "sections": [
-        {
-          "id": "about",
-          "component": "Text",
-          "props": {
-            "text": "These are for the whole server. An administrator changes them."
-          }
-        },
-        {
-          "id": "settings",
-          "component": "List",
-          "props": {
-            "empty": "message",
-            "emptyText": "Only an administrator can see these.",
-            "focusable": true,
-            "title": "Settings"
-          },
-          "source": {
-            "type": "wittycouch.settings"
           }
         }
       ]
@@ -461,24 +369,23 @@
       "description": "Adding a PC to the person's own list: those found on this network with a press, and by its address where the app shows module views.",
       "sections": [
         {
+          "id": "intro",
+          "component": "Text",
+          "props": {
+            "text": "The PC has to be on, with Sunshine running: a free program that shares its games. Whoever owns the PC installs it there."
+          }
+        },
+        {
           "id": "found",
           "component": "List",
           "props": {
             "empty": "message",
-            "emptyText": "None answered. A PC elsewhere is added by its address, in a browser or desktop app.",
+            "emptyText": "No PC answered. Check that it is on, with Sunshine running.",
             "focusable": true,
-            "title": "Find PCs on this network"
+            "title": "On your network"
           },
           "source": {
             "type": "wittycouch.found"
-          }
-        },
-        {
-          "id": "needs",
-          "component": "Notice",
-          "props": {
-            "text": "The PC needs Sunshine, a free program its owner installs. A PC over the internet is added by its address, in a browser.",
-            "tone": "info"
           }
         },
         {

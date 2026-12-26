@@ -11,7 +11,6 @@ export { applyTheme, type Bridge } from '../web/player/host.ts'
 export const OPS = {
   hosts: 'couchHosts',
   add: 'couchAddHost',
-  find: 'couchFind',
   play: 'couchPlay',
   starting: 'couchStarting',
   cancelStart: 'couchStartCancel',
