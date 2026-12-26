@@ -378,7 +378,7 @@ async fn each_persons_own() {
     // What the screens are given.
     let host_req = |id: &str| witty::module::SourceRequest { params: [("host".to_owned(), serde_json::json!(id))].into(), ..none_req() };
     let rows = rig.app.rows(&adult(), set, crate::sources::HOSTS, &none_req()).await;
-    assert!(rows.len() == 1 && rows[0]["route"].as_str().unwrap().contains(crate::sources::PAGE_HOST), "{rows:?}");
+    assert!(rows.len() == 2 && rows[0]["route"].as_str().unwrap().contains(crate::sources::PAGE_HOST), "{rows:?}");
     assert!(rig.app.rows(&b, set, crate::sources::HOST, &host_req(&id)).await.is_empty(), "another account's PC");
     let rows = rig.app.rows(&adult(), set, crate::sources::HOST, &host_req(&id)).await;
     assert!(rows.len() >= 2 && rows[rows.len() - 1]["action"]["op"] == crate::sources::CMD_REMOVE, "{rows:?}");

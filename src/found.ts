@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-// What the page adds a found PC by, and the ways to play it tells of.
+// What adding a PC answers, and the ways to play the page tells of.
 
-export type Found = { name: string; address: string; port: number; added: boolean }
 export type Added = { id: number; name: string }
-
-/** The usual port of a PC, which an address leaves out. */
-const USUAL = 47989
-
-/** The address a found PC is added by. */
-export const addressOf = (f: Pick<Found, 'address' | 'port'>) => (f.port && f.port !== USUAL ? `${f.address}:${f.port}` : f.address)
 
 /** How each kind of device plays, and what it needs. */
 export const WAYS_TO_PLAY: { who: string; how: string }[] = [

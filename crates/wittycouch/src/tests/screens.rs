@@ -27,7 +27,7 @@ fn the_screens_name_the_sources_the_module_answers() {
     assert_eq!(names(&ui["sources"], "type"), want);
     assert_eq!(ui["module"], "wittycouch");
     let pages = names(&ui["pages"], "id");
-    for p in [sources::PAGE_HOSTS, sources::PAGE_HOST, sources::PAGE_PLAY, sources::PAGE_SETTINGS] {
+    for p in [sources::PAGE_HOSTS, sources::PAGE_HOST, sources::PAGE_PLAY, sources::PAGE_ADD] {
         assert!(pages.contains(p), "{p}");
     }
 }
@@ -126,7 +126,7 @@ async fn the_screens_rows_are_the_persons_own_and_say_what_is_asked() {
     let f = fake_pc().await;
     let id = rig.paired(&f, &adult()).await;
     let rows = rig.app.rows(&adult(), &rig.set, sources::HOSTS, &none_req()).await;
-    assert_eq!(rows.len(), 1);
+    assert_eq!((rows.len(), &rows[1]["route"]), (2, &json!("/page/wittycouch-add")), "the PC, and the way to add another");
     assert_eq!(rows[0]["trailing"], "Online");
     assert_eq!(rows[0]["kind"], "view");
     let theirs = rig.app.rows(&adult2(), &rig.set, sources::HOSTS, &none_req()).await;
@@ -219,25 +219,4 @@ async fn the_desktop_waits_behind_a_switch() {
     assert!(!rig.app.store.shows_desktop(&adult2().id), "each person's own");
     rig.app.show_desktop(&adult(), &rig.set, false).unwrap();
     assert_eq!(listed().await, (json!(false), without));
-}
-
-#[tokio::test]
-async fn the_settings_page_saves_every_server_setting_and_is_an_administrators() {
-    use super::{Rig, admin, adult, none_req};
-    let rig = Rig::new();
-    let rows = rig.app.rows(&admin(), &rig.set, sources::SETTINGS, &none_req()).await;
-    let declared = file("settings.json");
-    let want: BTreeSet<&str> = declared["properties"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .filter(|(_, v)| v["x-witty-scope"] != "person")
-        .map(|(k, _)| k.as_str())
-        .collect();
-    assert_eq!(rows.iter().map(|r| r["control"]["name"].as_str().unwrap()).collect::<BTreeSet<_>>(), want);
-    for r in &rows {
-        assert_eq!(r["control"]["save"]["op"], "settings.save", "{r:?}");
-        assert_eq!(r["control"]["save"]["params"], json!({"module": "wittycouch", "page": sources::PAGE_SETTINGS, "scope": "server"}));
-    }
-    assert!(rig.app.rows(&adult(), &rig.set, sources::SETTINGS, &none_req()).await.is_empty());
 }

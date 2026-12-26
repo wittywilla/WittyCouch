@@ -67,7 +67,7 @@ test('every route the pages call is one api.json documents, for a signed-in pers
   for (const m of read('src/host.ts').matchAll(/\b(?:start|starting|cancelStart|webrtc|end): OPS\.(\w+)/g)) used.add(m[1])
   const ops = new Map([...read('src/host.ts').matchAll(/(\w+): '(couch\w+)'/g)].map((m) => [m[1], m[2]]))
   const names = [...used].map((n) => ops.get(n) ?? n).sort()
-  assert.deepEqual(names, ['couchAddHost', 'couchEnd', 'couchFind', 'couchPlay', 'couchStartCancel', 'couchStarting', 'couchWebrtc'])
+  assert.deepEqual(names, ['couchAddHost', 'couchEnd', 'couchPlay', 'couchStartCancel', 'couchStarting', 'couchWebrtc'])
   for (const n of names) assert.equal(operations.get(n)?.op['x-witty-auth'], 'user', n)
   assert.ok(operations.get('couchEnd').op.parameters.some((p) => p.name === 'quit'), 'ending can quit the game')
   assert.match(read('web/player/host.ts'), /quit: 1/)
@@ -125,10 +125,10 @@ test('the play settings are each person\'s own, and the page keeps them with the
   const settings = JSON.parse(read('settings.json'))
   for (const k of ['playHeight', 'playFrameRate', 'playBitrate']) {
     assert.equal(settings.properties[k]['x-witty-scope'], 'person', k)
-    assert.equal(settings.properties[k].default, undefined, `${k}: unset until chosen, so the device's own default holds`)
+    assert.ok(!settings.properties[k].default, `${k}: not chosen (none, or 0 for Automatic) until someone does, so the device's own default holds`)
   }
-  assert.deepEqual(settings.properties.playHeight.oneOf.map((o) => o.const), [720, 1080, 1440, 2160])
-  assert.deepEqual(settings.properties.playFrameRate.oneOf.map((o) => o.const), [30, 60, 90, 120])
+  assert.deepEqual(settings.properties.playHeight.oneOf.map((o) => o.const), [0, 720, 1080, 1440, 2160])
+  assert.deepEqual(settings.properties.playFrameRate.oneOf.map((o) => o.const), [0, 30, 60, 90, 120])
   assert.deepEqual([settings.properties.playBitrate.minimum, settings.properties.playBitrate.maximum], [2000, 150000])
   assert.match(read('web/player/host.ts'), /settings\.get\(\)/)
   assert.match(read('web/player/host.ts'), /settings\.save\(/)

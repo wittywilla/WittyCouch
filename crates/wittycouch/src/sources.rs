@@ -40,16 +40,14 @@ pub const APPS: &str = "wittycouch.apps";
 /// Where a device gets the client app that plays a PC's games.
 pub const INSTALL: &str = "wittycouch.install";
 
-/// The administrator's settings, each row saving itself.
-pub const SETTINGS: &str = "wittycouch.settings";
 /// Every source screens.json names, all of which the module has to answer.
-pub const ALL: [&str; 6] = [HOSTS, FOUND, HOST, APPS, INSTALL, SETTINGS];
-/// The page of those settings.
-pub const PAGE_SETTINGS: &str = "wittycouch-settings";
+pub const ALL: [&str; 5] = [HOSTS, FOUND, HOST, APPS, INSTALL];
 
 /// The page of a person's PCs.
 #[cfg(test)]
 pub const PAGE_HOSTS: &str = "wittycouch";
+/// The page that adds a PC.
+pub const PAGE_ADD: &str = "wittycouch-add";
 /// The page of one PC.
 pub const PAGE_HOST: &str = "wittycouch-host";
 /// The page that plays a game.
@@ -141,66 +139,6 @@ fn command(r: &mut Row, op: &str, host: &str, confirm: &str) {
     r.insert("action".into(), a);
 }
 
-/// One row for each of the administrator's settings (settings.json), saved as soon as it changes.
-pub fn settings_rows(set: &Settings) -> Vec<Row> {
-    let save = json!({
-        "type": "command",
-        "op": "settings.save",
-        "params": { "module": "wittycouch", "page": PAGE_SETTINGS, "scope": "server" },
-    });
-    let setting = |name: &str, title: &str, about: &str, icon: &str, mut control: Value| {
-        control["name"] = json!(name);
-        control["save"] = save.clone();
-        let mut r = view(&format!("setting-{name}"), title, about, icon);
-        r.insert("control".into(), control);
-        r
-    };
-    let switch = |on: bool| json!({ "type": "switch", "value": on });
-    let text = |v: &str, max: u32| json!({ "type": "field", "value": v, "maxLength": max });
-    let access = json!({
-        "type": "select",
-        "value": set.access.word(),
-        "options": [
-            { "value": "adults", "label": "Adult profiles with no limits set" },
-            { "value": "everyone", "label": "Everyone, Kids and Guest profiles too" },
-            { "value": "admins", "label": "Admins only" },
-        ],
-    });
-    vec![
-        setting("access", "Who can use it", "A PC's desktop is outside anything age limits can reach.", "users", access),
-        setting(
-            "private",
-            "PCs on this server's own network",
-            "The server connects wherever a person says.",
-            "devices",
-            switch(set.private),
-        ),
-        setting("internet", "PCs over the internet", "Such as a friend's.", "devices", switch(set.internet)),
-        setting(
-            "customPorts",
-            "Ports other than the usual one",
-            "Off makes it harder to look for what's open on a network.",
-            "plug",
-            switch(set.custom_ports),
-        ),
-        setting(
-            "maxStreams",
-            "Streams at once",
-            "Across the whole server.",
-            "game",
-            json!({ "type": "slider", "value": set.max_streams, "min": 1, "max": 16, "step": 1 }),
-        ),
-        setting(
-            "publicIp",
-            "This server's public address",
-            "For browsers away from home. May be empty.",
-            "plug",
-            text(&set.public_ip, 100),
-        ),
-        setting("stun", "STUN server", "Empty: nothing leaves your network.", "plug", text(&set.stun, 300)),
-    ]
-}
-
 /// The row that shows or hides the desktop, saved as soon as it is changed.
 fn desktop_switch(on: bool) -> Row {
     let mut r = view("desktop", "Show the desktop too", "It gives control of the whole PC.", "devices");
@@ -276,22 +214,19 @@ fn param(req: &SourceRequest, k: &str) -> String {
 impl App {
     /// The rows of a source, for this person.
     pub async fn rows(self: &Arc<Self>, who: &Who, set: &Settings, source: &str, req: &SourceRequest) -> Vec<Row> {
-        // An administrator sets who may use it, so has these whatever the answer.
-        if source == SETTINGS {
-            return if who.admin { settings_rows(set) } else { Vec::new() };
-        }
         if !who.allowed(set) {
             return Vec::new();
         }
         match source {
             HOSTS => {
                 let pcs = self.pcs_known(who, set).await;
-                if pcs.is_empty() {
-                    let mut add = view("add", "No PCs yet", "Add the PC you want to play from.", "devices");
-                    add.insert("trailing".into(), json!("Add a PC"));
-                    add.insert("route".into(), json!("/page/wittycouch-add"));
-                    return vec![add];
-                }
+                let mut add = if pcs.is_empty() {
+                    view("add", "No PCs yet", "Add the PC you want to play from.", "devices")
+                } else {
+                    view("add", "Another PC", "", "plus")
+                };
+                add.insert("trailing".into(), json!("Add a PC"));
+                add.insert("route".into(), json!(format!("/page/{PAGE_ADD}")));
                 pcs.iter()
                     .map(|v| {
                         let mut r = view(&format!("host-{}", v.id), &v.name, &subtitle_of(v), "devices");
@@ -299,6 +234,7 @@ impl App {
                         r.insert("route".into(), json!(format!("/page/{PAGE_HOST}?item={}&name={}", v.id, escape(&v.name))));
                         r
                     })
+                    .chain([add])
                     .collect()
             }
             FOUND => {
@@ -306,7 +242,7 @@ impl App {
                     return vec![view("later", "That's a lot of connection attempts", "Try again in a few minutes.", "warning")];
                 };
                 if list.is_empty() && looking {
-                    return vec![view("looking", "Looking on this network", "PCs that answer appear here.", "search")];
+                    return vec![view("looking", "Looking on your network", "PCs that answer appear here.", "search")];
                 }
                 list.iter()
                     .map(|f| {

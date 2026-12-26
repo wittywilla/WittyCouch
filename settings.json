@@ -6,7 +6,7 @@
     "access": {
       "type": "string",
       "title": "Who can use it",
-      "description": "A PC's desktop is outside anything age limits can reach, so Kids and Guest profiles and limited accounts start without this. Administrators can always.",
+      "description": "Someone who plays here can reach the whole PC, which age limits don't cover. Administrators always can.",
       "default": "adults",
       "oneOf": [
         {
@@ -21,52 +21,64 @@
           "const": "admins",
           "title": "Admins only"
         }
-      ]
+      ],
+      "x-witty-group": "Who can play, and from where"
     },
     "private": {
       "type": "boolean",
-      "title": "PCs on this server's own network",
-      "description": "This has the server connect wherever a person says. It only ever speaks this one protocol.",
-      "default": true
+      "title": "PCs on this server's network",
+      "description": "People can add the PCs in this home.",
+      "default": true,
+      "x-witty-group": "Who can play, and from where"
     },
     "internet": {
       "type": "boolean",
-      "title": "PCs over the internet, such as a friend's",
-      "default": true
+      "title": "PCs over the internet",
+      "default": true,
+      "description": "People can add PCs elsewhere, such as a friend's.",
+      "x-witty-group": "Who can play, and from where"
     },
     "customPorts": {
       "type": "boolean",
-      "title": "Ports other than the usual one",
-      "description": "Off makes it harder to use this to look for what's open on a network.",
-      "default": false
+      "title": "PCs on a port of their own",
+      "description": "Only for a PC that was set up that way. Off is safer.",
+      "default": false,
+      "x-witty-group": "Who can play, and from where"
     },
     "maxStreams": {
       "type": "integer",
       "title": "Streams at once",
-      "description": "How many games this server streams at the same time, in all.",
+      "description": "How many games this server may send to browsers at the same time.",
       "default": 2,
       "minimum": 1,
-      "maximum": 16
+      "maximum": 16,
+      "x-witty-group": "Playing in the browser"
     },
     "publicIp": {
       "type": "string",
-      "title": "This server's public address",
-      "description": "Told to browsers away from home as a place to reach this server. Empty: only its own network addresses.",
+      "title": "Your home's internet address",
+      "description": "Such as 203.0.113.5. Leave it empty when nobody plays away from home.",
       "default": "",
-      "maxLength": 100
+      "maxLength": 100,
+      "x-witty-group": "Playing away from home"
     },
     "stun": {
       "type": "string",
-      "title": "STUN server",
-      "description": "To find this server's address as the internet sees it. Empty: nothing leaves your network.",
+      "title": "Address finder (STUN server)",
+      "description": "Finds your home's internet address by itself, when it changes. Leave it empty and nothing outside your network is asked.",
       "default": "",
-      "maxLength": 300
+      "maxLength": 300,
+      "x-witty-group": "Playing away from home"
     },
     "playHeight": {
       "type": "integer",
       "title": "Picture size",
-      "description": "How tall the picture is when you play in the page. Left unset, it suits the device: 720 on a phone, else 1080.",
+      "description": "How tall the picture is. Automatic suits the screen, up to 1080p.",
       "oneOf": [
+        {
+          "const": 0,
+          "title": "Automatic"
+        },
         {
           "const": 720,
           "title": "720p"
@@ -84,13 +96,19 @@
           "title": "4K"
         }
       ],
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "default": 0,
+      "x-witty-group": "Picture when you play in the browser"
     },
     "playFrameRate": {
       "type": "integer",
       "title": "Frames a second",
-      "description": "Left unset, it is 60.",
+      "description": "More is smoother, and needs a faster connection. Automatic is 60.",
       "oneOf": [
+        {
+          "const": 0,
+          "title": "Automatic"
+        },
         {
           "const": 30,
           "title": "30"
@@ -108,15 +126,18 @@
           "title": "120"
         }
       ],
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "default": 0,
+      "x-witty-group": "Picture when you play in the browser"
     },
     "playBitrate": {
       "type": "integer",
       "title": "Quality (kbps)",
-      "description": "How much video is sent each second. Lower it if the picture stutters on Wi-Fi or away from home. Left unset, it follows the size and rate.",
+      "description": "Lower it when the picture stutters. Leave it empty and it follows the picture size.",
       "minimum": 2000,
       "maximum": 150000,
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Picture when you play in the browser"
     }
   }
 }

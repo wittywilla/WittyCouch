@@ -5,6 +5,7 @@ What changed in WittyCouch, newest first. What changed before it had a repositor
 
 ## Unreleased
 
+- **Game streaming shows your PCs, and one page adds one**: the search of the network and the address were on both pages, and twice on one. The administrator's settings are in Settings > Modules alone, in groups and in plain words, with Automatic for the picture's size and rate.
 ### What's new
 
 - **Back no longer drops you out of a game.** The app's Back, a remote's Back and Esc open the game menu, and close it again. While a game is starting, they cancel the start.
